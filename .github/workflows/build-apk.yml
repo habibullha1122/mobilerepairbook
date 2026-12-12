@@ -33,8 +33,24 @@ jobs:
             .buildozer
             ~/.buildozer
           key: buildozer-${{ hashFiles('buildozer.spec') }}
+      - name: Use fixed debug signing key (so updates install over old versions)
+        run: |
+          mkdir -p ~/.android
+          cp debug.keystore ~/.android/debug.keystore
+      - name: Prepare Android SDK (first pass, may stop at aidl)
+        run: buildozer -v android debug || true
+      - name: Install stable build-tools
+        run: |
+          SDK=$HOME/.buildozer/android/platform/android-sdk
+          ls $SDK || true
+          set +e
+          yes | $SDK/tools/bin/sdkmanager --sdk_root=$SDK "build-tools;34.0.0" "platforms;android-33" "platform-tools"
+          set -e
+          ls $SDK/build-tools
       - name: Build debug APK
         run: buildozer -v android debug
+      - name: Show signing certificate
+        run: keytool -printcert -jarfile bin/*.apk | grep -i "SHA256" || true
       - name: Upload APK artifact
         uses: actions/upload-artifact@v4
         with:
