@@ -49,6 +49,14 @@ jobs:
           ls $SDK/build-tools
       - name: Build debug APK
         run: buildozer -v android debug
+      - name: Re-sign APK with the fixed key
+        run: |
+          BT=$(ls -d $HOME/.buildozer/android/platform/android-sdk/build-tools/*/ | sort -V | tail -1)
+          for f in bin/*.apk; do
+            $BT/apksigner sign --ks debug.keystore --ks-pass pass:android --key-pass pass:android --ks-key-alias androiddebugkey --out "$f.signed" "$f"
+            mv "$f.signed" "$f"
+            $BT/apksigner verify --print-certs "$f" | grep -i "SHA-256" || true
+          done
       - name: Show signing certificate
         run: keytool -printcert -jarfile bin/*.apk | grep -i "SHA256" || true
       - name: Upload APK artifact
