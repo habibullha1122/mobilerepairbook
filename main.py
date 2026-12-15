@@ -271,6 +271,8 @@ def home():
         body += (f'<a class="card" href="/v/{i}"><span class="ic">{ICONS.get(i, "📘")}</span><span class="tx"><b>{e(v["title"])}</b>'
                  f'<small>{e(v["sub"])} · {len(chs)} فصل</small></span><span class="no">{i}</span></a>')
     body += "</div>"
+    body += ('<div class="sec">کتاب ساده</div><div class="grid"><a class="card" href="/pdf/s"><span class="ic">📗</span><span class="tx"><b>تعمیرات موبایل به زبان ساده</b>'
+             '<small>مدارها و همه‌ی خرابی‌ها؛ برای مبتدی‌ها · PDF</small></span><span class="no">ساده</span></a></div>')
     return page("مرجع تعمیرات موبایل", body, "home")
 
 
@@ -1130,6 +1132,8 @@ class H(BaseHTTPRequestHandler):
                     copy_to_download(f)
                 with open(f, "rb") as fh:
                     return self.deliver(os.path.basename(f), fh.read(), DOCX_MIME)
+            if p == "/pdf/s":
+                return self.send(200, pdf_page("s", "تعمیرات موبایل به زبان ساده", "/pdfdata/s.pdf?dl=1"))
             m = re.fullmatch(r"/pdf/(\d)", p)
             if m and int(m[1]) in BOOK:
                 i = int(m[1])
@@ -1137,12 +1141,15 @@ class H(BaseHTTPRequestHandler):
             m = re.fullmatch(r"/pdf/(u[0-9a-f]+)", p)
             if m and m[1] in UP:
                 return self.send(200, pdf_page(m[1], UP[m[1]][1], f"/pdfdata/{m[1]}.pdf?dl=1"))
-            m = re.fullmatch(r"/pdfdata/(\d|u[0-9a-f]+)\.pdf", p)
+            m = re.fullmatch(r"/pdfdata/(\d|s|u[0-9a-f]+)\.pdf", p)
             if m:
                 k = m[1]
                 if k.isdigit() and int(k) in BOOK and os.path.exists(os.path.join(PDFD, f"vol{k}.pdf")):
                     data = open(os.path.join(PDFD, f"vol{k}.pdf"), "rb").read()
                     nm = BOOK[int(k)][0]["out"].replace(".docx", ".pdf")
+                elif k == "s" and os.path.exists(os.path.join(PDFD, "simple.pdf")):
+                    data = open(os.path.join(PDFD, "simple.pdf"), "rb").read()
+                    nm = "Simple-Mobile-Repair.pdf"
                 elif k in UP and UP[k][0] == "pdf":
                     data, nm = UP[k][2], UP[k][1]
                 else:
