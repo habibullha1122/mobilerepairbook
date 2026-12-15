@@ -271,6 +271,8 @@ def home():
         body += (f'<a class="card" href="/v/{i}"><span class="ic">{ICONS.get(i, "📘")}</span><span class="tx"><b>{e(v["title"])}</b>'
                  f'<small>{e(v["sub"])} · {len(chs)} فصل</small></span><span class="no">{i}</span></a>')
     body += "</div>"
+    body += ('<div class="sec">ابزارها</div><div class="grid"><a class="card" href="/tools"><span class="ic">🛠️</span><span class="tx"><b>ابزارها؛ شبیه‌ساز تعاملی</b>'
+             '<small>مولتی‌متر، هویه، هیتر، سپراتور، منبع تغذیه</small></span><span class="no">جدید</span></a></div>')
     body += ('<div class="sec">کتاب ساده</div><div class="grid"><a class="card" href="/pdf/s"><span class="ic">📗</span><span class="tx"><b>تعمیرات موبایل به زبان ساده</b>'
              '<small>مدارها و همه‌ی خرابی‌ها؛ برای مبتدی‌ها · PDF</small></span><span class="no">ساده</span></a></div>')
     return page("مرجع تعمیرات موبایل", body, "home")
@@ -796,6 +798,7 @@ def me_page():
              ("📝", "یادداشت‌ها", f"{len(USER['notes']) + sum(1 for h in USER['hl'] if h.get('note'))} مورد", "/mine?t=notes"),
              ("📊", "آمار آزمون", f"{sum(a[0] for a in USER['quiz'].values())} پاسخ", "/stats"),
              ("🧮", "ماشین‌حساب‌های تعمیرکار", "اهم، تقسیم‌کننده، رنگ مقاومت، LED، RC…", "/calc"),
+             ("🛠️", "ابزارها (شبیه‌ساز)", "مولتی‌متر، هویه، هیتر، سپراتور، منبع تغذیه", "/tools"),
              ("🔧", "دفتر تعمیرات", f"{len(USER['log'])} پرونده", "/log")]
     body = "<h1 class='gt'>بخش من</h1><p class='mut'>همه‌چیز فقط روی گوشی خودتان ذخیره می‌شود.</p><div class='grid'>"
     for ic, t, s, h in cards:
@@ -921,6 +924,392 @@ out('spr','<b>مقاومت یا سلف:</b><br>سری = '+f(sum,'')+'<br>موا�
 function bat(){var c=pv('bc'),l=pv('bl'),ef=pv('be');if(ef===null||isNaN(ef))ef=80;if([c,l].some(function(x){return x===null||isNaN(x)})){out('btr','ظرفیت (mAh) و مصرف (mA) لازم است');return}var h=c*(ef/100)/l;out('btr','زمان کارکرد تقریبی: <b>'+Math.floor(h)+' ساعت و '+Math.round((h%1)*60)+' دقیقه</b><br><span class=mut>بازدهٔ '+ef+'٪؛ در عمل به دما و پیر شدن باتری بستگی دارد.</span>')}
 window.addEventListener('load',function(){rcInit()});
 </script>"""
+
+
+# ───────────── بخش ابزارها (شبیه‌ساز) ─────────────
+TOOLS_CSS = """
+.tl{margin:10px 0 22px}
+.dev{border:1px solid var(--gb);border-radius:20px;background:linear-gradient(180deg,rgba(255,255,255,.06),rgba(255,255,255,.02));padding:12px;margin:12px 0;box-shadow:var(--sh)}
+.dev svg{display:block;width:100%;height:auto;max-width:420px;margin:0 auto;touch-action:manipulation}
+.dev.wide svg{max-width:560px}
+.ctl{display:flex;flex-wrap:wrap;gap:10px;margin:10px 0}
+.ctl label{flex:1 1 150px;font-size:15px;color:var(--mut);display:block}
+.ctl label b{color:var(--ac);font-family:system-ui}
+.ctl input[type=range]{width:100%;accent-color:var(--ac)}
+.ctl select{width:100%;padding:9px;border-radius:12px;background:var(--bg2);color:var(--fg);border:1px solid var(--gb);font-family:inherit;font-size:15px}
+.tg2{display:flex;gap:8px;flex-wrap:wrap;margin:8px 0}
+.tg2 button,.act{font-family:inherit;font-size:16px;border-radius:14px;border:1px solid var(--gb);background:var(--glass);color:var(--fg);padding:10px 14px}
+.tg2 button.on{border-color:var(--ac);color:var(--ac);background:rgba(34,230,176,.14)}
+.act{background:linear-gradient(135deg,var(--ac),var(--ac2));color:#02140f;font-weight:bold;border:0}
+.res{border-radius:16px;padding:10px 14px;margin:10px 0;border:1px solid var(--gb);border-right:5px solid var(--ac2);background:rgba(34,211,238,.08);line-height:1.9;font-size:16px;min-height:52px}
+.res.ok{border-right-color:var(--ac);background:rgba(34,230,176,.12)}
+.res.bad{border-right-color:var(--red);background:rgba(255,93,115,.12)}
+.ms{list-style:none;padding:0}.ms li{padding:8px 12px;margin:6px 0;border-radius:12px;background:var(--glass);border:1px solid var(--gb);font-size:16px}
+.ms li.done{border-color:var(--ac);color:var(--ac)}.ms li.done:before{content:"✓ "}.ms li:not(.done):before{content:"○ "}
+.q{margin:10px 0}.q p{margin:4px 0}.q button{display:block;width:100%;text-align:right;margin:5px 0;font-family:inherit;font-size:16px;padding:9px 12px;border-radius:12px;border:1px solid var(--gb);background:var(--glass);color:var(--fg)}
+.q button.ok{border-color:var(--ac);background:rgba(34,230,176,.2)}.q button.no{border-color:var(--red);background:rgba(255,93,115,.18)}
+.lcd{font-family:'Courier New',monospace;direction:ltr;unicode-bidi:isolate}
+.disc{font-size:14px;color:var(--mut);border:1px dashed var(--gb);border-radius:12px;padding:8px 12px;margin:10px 0}
+"""
+
+def _quiz(qs):
+    import json as _j
+    return ("<h2>آزمون کوتاه</h2><div id='qz'></div><script>(function(){var Q=" + _j.dumps(qs, ensure_ascii=False) +
+            ";var h='';Q.forEach(function(q,i){h+='<div class=q><p><b>'+(i+1)+'. '+q[0]+'</b></p>';q[1].forEach(function(o,j){h+='<button data-i='+i+' data-j='+j+'>'+o+'</button>'});h+='</div>'});"
+            "var z=document.getElementById('qz');z.innerHTML=h;z.onclick=function(ev){var b=ev.target;if(b.tagName!='BUTTON')return;var q=Q[+b.dataset.i];"
+            "var bs=b.parentNode.querySelectorAll('button');bs.forEach(function(x){x.disabled=true});bs[q[2]].classList.add('ok');if(+b.dataset.j!=q[2])b.classList.add('no');};})();</script>")
+
+def _lesson(what, parts, steps, mistakes, safety):
+    h = f"<h2>این ابزار چیست؟</h2><p>{what}</p>"
+    if parts:
+        h += "<h2>اجزای اصلی</h2><ul>" + "".join(f"<li><b>{a}:</b> {b}</li>" for a, b in parts) + "</ul>"
+    h += "<h2>قدم‌به‌قدم</h2><ol>" + "".join(f"<li>{s}</li>" for s in steps) + "</ol>"
+    h += "<h2>اشتباه‌های رایج</h2><ul>" + "".join(f"<li>{s}</li>" for s in mistakes) + "</ul>"
+    h += f"<div class='box warn'><b>⚠ ایمنی:</b> {safety}</div>"
+    return h
+
+DISC = ("<div class='disc'>این یک شبیه‌ساز آموزشی است. عددها «نمونه» هستند تا مفهوم را یاد بگیرید؛ مقدار واقعی هر مدل، لحیم و دستگاه "
+        "را از راهنمای رسمی خودش بخوانید (نیازمند تأیید).</div>")
+
+def _tools_page(title, body):
+    return page(title, f"<style>{TOOLS_CSS}</style>" + body, "me", wide=False)
+def tool_multimeter():
+    import math
+    labs = [("OFF", -150), ("V~", -100), ("V⎓", -50), ("Ω", 0), ("•))", 50), ("▶|", 100), ("A", 150)]
+    dial = ""
+    for k, a in labs:
+        x = 150 + 74 * math.sin(math.radians(a)); y = 270 - 74 * math.cos(math.radians(a))
+        dial += (f"<g class='mm' data-m='{k}' style='cursor:pointer'><circle cx='{x:.1f}' cy='{y:.1f}' r='17' fill='transparent'/>"
+                 f"<text x='{x:.1f}' y='{y+4:.1f}' font-size='13' text-anchor='middle' fill='#fff' font-family='system-ui' style='direction:ltr;unicode-bidi:isolate'>{k}</text></g>")
+    mm = ("<svg viewBox='0 0 300 470' id='mm'><rect x='16' y='6' width='268' height='458' rx='30' fill='#23272b'/><rect x='32' y='22' width='236' height='426' rx='22' fill='#f2c200'/>"
+          "<rect x='52' y='42' width='196' height='88' rx='9' fill='#111827'/><rect x='58' y='48' width='184' height='76' rx='5' fill='#b9cba3'/>"
+          "<text x='236' y='108' font-size='46' text-anchor='end' fill='#8fa17a' fill-opacity='.35' class='lcd'>8.8.8.8</text>"
+          "<text id='lv' x='236' y='108' font-size='46' text-anchor='end' fill='#18230f' class='lcd'>----</text>"
+          "<text id='lu' x='66' y='72' font-size='15' fill='#18230f' class='lcd'></text><text id='lb' x='66' y='116' font-size='15' fill='#18230f' class='lcd'></text>"
+          "<text x='150' y='156' font-size='12' text-anchor='middle' fill='#3b3300' letter-spacing='3'>DIGITAL MULTIMETER</text>"
+          "<circle cx='150' cy='270' r='96' fill='#1f2937' stroke='#0b0f14' stroke-width='3'/>"
+          "<g id='knob' transform='rotate(-150 150 270)'><circle cx='150' cy='270' r='50' fill='#2f353b' stroke='#0b0f14' stroke-width='3'/><circle cx='150' cy='270' r='38' fill='#3a4148'/>"
+          "<rect x='146' y='222' width='8' height='30' rx='3' fill='#f2c200'/></g>" + dial +
+          "<circle cx='90' cy='410' r='17' fill='#111'/><circle cx='90' cy='410' r='8' fill='#000' stroke='#555'/><text x='90' y='440' font-size='11' text-anchor='middle' fill='#222'>COM</text>"
+          "<circle cx='150' cy='410' r='17' fill='#b91c1c'/><circle cx='150' cy='410' r='8' fill='#000' stroke='#555'/><text x='150' y='440' font-size='11' text-anchor='middle' fill='#222'>VΩ mA</text>"
+          "<circle cx='210' cy='410' r='17' fill='#b91c1c'/><circle cx='210' cy='410' r='8' fill='#000' stroke='#555'/><text x='210' y='440' font-size='11' text-anchor='middle' fill='#222'>10A</text></svg>")
+    pads = {"BAT": (40, 50, "باتری +"), "GND": (40, 205, "زمین (GND)"), "VCC": (170, 50, "ریل VCC"), "GND2": (300, 205, "زمین ۲"),
+            "OPEN1": (170, 112, "قبل از قطع"), "OPEN2": (170, 158, "بعد از قطع"),
+            "R1A": (250, 52, "R1"), "R1B": (320, 52, "R1"), "D1A": (250, 108, "D1 +"), "D1K": (320, 108, "D1 −")}
+    pv = ""
+    for k, (x, y, t) in pads.items():
+        pv += (f"<g class='pad' data-p='{k}' style='cursor:pointer'><circle cx='{x}' cy='{y}' r='15' fill='transparent'/><circle cx='{x}' cy='{y}' r='7' fill='#e5c15d' stroke='#7a5b00' stroke-width='2'/>"
+               f"<text x='{x}' y='{y+22}' font-size='9.5' text-anchor='middle' fill='#e8f6f1'>{t}</text></g>")
+    board = ("<svg viewBox='0 0 340 250' id='bd'><rect x='2' y='2' width='336' height='246' rx='14' fill='#0f5132' stroke='#2dd4a0' stroke-width='2'/>"
+             "<g stroke='#b8e6c8' stroke-width='3' fill='none' opacity='.75'><path d='M40 50H92M140 50H170'/><path d='M170 50V112'/><path d='M170 158V190'/><path d='M40 205H300'/><path d='M22 108V205'/></g>"
+             "<rect x='92' y='38' width='48' height='24' rx='4' fill='#1f2937' stroke='#8fb3a8'/><text x='116' y='54' font-size='10' text-anchor='middle' fill='#fff'>LDO</text>"
+             "<rect x='6' y='70' width='34' height='70' rx='5' fill='#374151' stroke='#9ca3af'/><text x='23' y='110' font-size='10' text-anchor='middle' fill='#fff'>باتری</text>"
+             "<rect x='146' y='178' width='48' height='30' rx='4' fill='#1f2937' stroke='#8fb3a8'/><text x='170' y='197' font-size='10' text-anchor='middle' fill='#fff'>بار</text>"
+             "<path d='M160 128 l20 22 M180 128 l-20 22' stroke='#ff5d73' stroke-width='3'/><text x='208' y='140' font-size='9.5' fill='#ffb4be'>مسیر قطع</text>"
+             "<path d='M250 52 h12 l4 -8 8 16 8 -16 8 16 8 -16 4 8 h18' fill='none' stroke='#b8e6c8' stroke-width='2'/>"
+             "<path d='M250 108 h24 M300 108 h20' stroke='#b8e6c8' stroke-width='2'/><path d='M274 96 v24 l20 -12 z M296 96 v24' fill='none' stroke='#b8e6c8' stroke-width='2'/>"
+             "<text x='285' y='28' font-size='10' text-anchor='middle' fill='#b8e6c8'>قطعه‌ی روی میز</text>"
+             "<g id='pm'></g>" + pv + "</svg>")
+    body = ("<h1 class='gt'>🔌 مولتی‌متر</h1><p class='mut'>دکمه‌ی دایره‌ای را روی حالت دلخواه بزن، بعد روی دو نقطه‌ی برد بزن (اولی پروب قرمز، دومی پروب سیاه).</p>"
+            "<div class='dev'>" + mm + "</div>" + DISC +
+            "<div class='dev wide'>" + board + "</div>"
+            "<div class='tg2'><button id='pw'>🔋 باتری وصل است؟ (برد خاموش)</button><button id='clr'>🧹 برداشتن پروب‌ها</button></div>"
+            "<div class='res' id='rs'>حالت را انتخاب کن.</div>"
+            "<h2>ماموریت‌ها</h2><ul class='ms' id='ms'></ul>" +
+            _lesson("مولتی‌متر دستگاهی است که ولتاژ، مقاومت و «پیوستگی» مدار را می‌سنجد؛ مهم‌ترین ابزار عیب‌یابی است.",
+                    [("صفحه‌ی نمایش (LCD)", "عدد و واحد را نشان می‌دهد؛ «OL» یعنی خارج از محدوده یا مدار باز."),
+                     ("سلکتور (دایره‌ی چرخان)", "حالت اندازه‌گیری را عوض می‌کند: V ولتاژ، Ω مقاومت، «•))» پیوستگی، «▶|» دیود، A جریان."),
+                     ("پروب‌ها و جک‌ها", "سیاه همیشه در COM؛ قرمز در VΩ (و برای جریان زیاد در 10A).")],
+                    ["اول سلکتور را روی حالت درست بگذار، بعد پروب‌ها را به مدار بزن.",
+                     "ولتاژ: برد روشن؛ پروب قرمز روی نقطه، سیاه روی زمین.",
+                     "مقاومت، پیوستگی و دیود: برد حتماً بدون برق و باتری جدا.",
+                     "اگر بوق نزد در پیوستگی، مسیر قطع است؛ ولتاژ را قبل و بعد از نقطه‌ی مشکوک بسنج تا محل قطع پیدا شود."],
+                    ["اندازه‌گیری مقاومت وقتی مدار برق دارد (عدد غلط و خطر به دستگاه).",
+                     "گذاشتن حالت جریان (A) روی ولتاژ باتری: فیوز می‌سوزد.",
+                     "نشستن پروب روی نقطه‌ی اشتباه یا دو پد مجاور و ایجاد اتصال کوتاه با نوک پروب."],
+                    "با پروب‌های فلزی نوک‌تیز روی بردهای شلوغ دقیق باشید؛ لغزش پروب اتصال کوتاه می‌کند. پیش از هر کار باتری را جدا کنید (برای مقاومت و پیوستگی).") +
+            _quiz([["کدام حالت را برای پیدا کردن مسیر قطع‌شده‌ی بدون برق استفاده می‌کنی؟", ["ولتاژ DC", "پیوستگی (بوق)", "جریان A"], 1],
+                   ["مقاومت را با برد روشن می‌سنجی؟", ["بله", "نه؛ باید بدون برق باشد", "فرقی ندارد"], 1],
+                   ["اگر در حالت جریان (A) دو پروب را روی باتری بگذاری چه می‌شود؟", ["عدد ولتاژ را نشان می‌دهد", "فیوز می‌سوزد یا اتصال کوتاه می‌شود", "هیچ"], 1]]) +
+            "<script>" + r"""
+(function(){var mode='OFF',red=null,black=null,pw=false,beepOn=false,done={};
+var ang={'OFF':-150,'V~':-100,'V⎓':-50,'Ω':0,'•))':50,'▶|':100,'A':150};
+var M=[['ولتاژ باتری را بخوان (حالت V⎓، برد روشن، قرمز روی «باتری +»، سیاه روی «زمین»)','m1'],
+['محل قطع را پیدا کن: ولتاژ «قبل از قطع» و «بعد از قطع» را (با برد روشن) نسبت به زمین بخوان','m2'],
+['پیوستگی بین «زمین» و «زمین ۲» را بسنج و بوق را بشنو (برد خاموش)','m3'],
+['مقاومت R1 را با برد خاموش بخوان (حالت Ω، دو سر R1)','m4'],
+['دیود D1 را در حالت دیود بسنج (قرمز روی +، سیاه روی −)','m5'],
+['(آزمایش اشتباه) حالت A را روی باتری + و زمین با برد روشن بگذار و ببین چه می‌شود','m6']];
+try{var s=JSON.parse(localStorage.getItem('mm_done')||'{}');done=s}catch(e){}
+function ms(){var h='';M.forEach(function(m){h+='<li class="'+(done[m[1]]?'done':'')+'">'+m[0]+'</li>'});document.getElementById('ms').innerHTML=h;try{localStorage.setItem('mm_done',JSON.stringify(done))}catch(e){}}
+var vol=function(p){var P=pw?1:0;return {BAT:3.85*P,VCC:3.3*P,GND:0,GND2:0,OPEN1:3.3*P,OPEN2:0}[p]||0};
+var net={BAT:'B',VCC:'V',OPEN1:'V',GND:'G',GND2:'G',OPEN2:'X',R1A:'r1',R1B:'r2',D1A:'d1',D1K:'d2'};
+var Rtab={'R1A|R1B':10000,'GND|VCC':12400,'GND|OPEN2':8200,'OPEN2|GND':8200,'GND2|VCC':12400};
+function res(r,b){if(r==b)return 0;if(net[r]==net[b])return 0.3;var k=[r,b].sort().join('|');var k2=r+'|'+b;
+ var T={'R1A|R1B':10000,'GND|VCC':12400,'GND|OPEN2':8200,'GND2|VCC':12400,'GND|OPEN1':12400,'GND2|OPEN1':12400,'GND2|OPEN2':8200};
+ if(T[k]!==undefined)return T[k];return Infinity}
+function fmtR(v){if(v===Infinity)return ['OL',''];if(v<1000)return [v.toFixed(1),'Ω'];return [(v/1000).toFixed(2),'kΩ']}
+function setL(v,u,b){document.getElementById('lv').textContent=v;document.getElementById('lu').textContent=u;document.getElementById('lb').textContent=b||''}
+function R(t,c){var e=document.getElementById('rs');e.textContent=t;e.className='res '+(c||'')}
+function beep(){try{var C=window.AudioContext||window.webkitAudioContext;var a=new C();var o=a.createOscillator();o.frequency.value=1800;o.connect(a.destination);o.start();setTimeout(function(){o.stop();a.close()},160)}catch(e){}}
+var onBoard=function(p){return p=='BAT'||p=='VCC'||p=='OPEN1'||p=='OPEN2'};
+function measure(){
+ if(mode=='OFF'){setL('','','');R('دستگاه خاموش است. سلکتور را روی حالت اندازه‌گیری بچرخان.');return}
+ var both=red&&black;
+ if(mode=='V⎓'){if(!both){setL('0.00','V DC','');R('روی دو نقطه بزن تا ولتاژ بین‌شان خوانده شود.');return}
+  var v=vol(red)-vol(black);setL(v.toFixed(2),'V DC','');
+  R(pw?'ولتاژ بین دو نقطه: '+v.toFixed(2)+' ولت. (پروب قرمز مثبت، سیاه زمین؛ اگر برعکس بزنی علامت منفی می‌آید.)':'برد خاموش است: ولتاژی نیست. برای خواندن ولتاژ باید باتری وصل شود.');
+  if(pw&&red=='BAT'&&black=='GND'){done.m1=1}
+  if(pw&&black=='GND'&&red=='OPEN1'){done.o1=1}if(pw&&black=='GND'&&red=='OPEN2'){done.o2=1}
+  if(done.o1&&done.o2)done.m2=1;ms();return}
+ if(mode=='V~'){setL('0.00','V AC','');R('این برد DC است؛ در حالت AC عدد صفر می‌آید. برای باتری و ریل‌های گوشی همیشه V⎓ (DC) را بزن.');return}
+ if(mode=='Ω'||mode=='•))'){
+  if(!both){setL('OL','','');R('پروب‌ها به مدار وصل نیستند: «OL» یعنی مدار باز.');return}
+  if(pw&&(onBoard(red)||onBoard(black))){setL('Err','','');R('خطا: مقاومت را هرگز با مدار روشن نسنج! عدد غلط می‌شود و ممکن است به دستگاه آسیب بزند. اول باتری را جدا کن.','bad');return}
+  var r=res(red,black),f=fmtR(r);
+  if(mode=='Ω'){setL(f[0],f[1],'');R(r===Infinity?'مدار باز (OL).':'مقاومت: '+f[0]+' '+f[1]);if(!pw&&((red=='R1A'&&black=='R1B')||(red=='R1B'&&black=='R1A')))done.m4=1;ms();return}
+  var bp=r<50;setL(f[0],f[1],bp?'))) ':'');
+  if(bp){beep();R('بوق! مسیر سالم و پیوسته است.','ok')}else R(r===Infinity?'بدون بوق: مسیر قطع (OL).':'مسیر هست ولی مقاومت زیاد است؛ بوق نمی‌زند.');
+  if(bp&&!pw&&((red=='GND'&&black=='GND2')||(red=='GND2'&&black=='GND')))done.m3=1;ms();return}
+ if(mode=='▶|'){
+  if(!both){setL('OL','V','');R('برای تست دیود دو پروب را به دو سر دیود بزن.');return}
+  if(pw){setL('Err','','');R('برای دیود هم باید برد بدون برق باشد.','bad');return}
+  if(red=='D1A'&&black=='D1K'){setL('0.58','V','');R('جهت مستقیم: افت ولتاژ حدود 0.58 ولت (عدد آموزشی) یعنی دیود سالم.','ok');done.m5=1;ms();return}
+  if(red=='D1K'&&black=='D1A'){setL('OL','V','');R('جهت معکوس: OL یعنی دیود جلوی جریان را می‌گیرد (طبیعی).');return}
+  var r2=res(red,black);setL(r2===Infinity?'OL':'0.00','V','');R('این دو نقطه دیود نیستند.');return}
+ if(mode=='A'){
+  if(pw&&red&&black&&((red=='BAT'&&black=='GND')||(red=='GND'&&black=='BAT'))){setL('FuSE','','');R('فیوز سوخت! حالت جریان باید «سری» در مسیر قرار بگیرد، نه موازی روی باتری.','bad');done.m6=1;ms();return}
+  setL('0.00','A','');R('برای جریان، مدار را باز می‌کنی و مولتی‌متر را «سری» می‌گذاری. روی منبع، هرگز.');return}}
+function setMode(k){mode=k;document.getElementById('knob').setAttribute('transform','rotate('+ang[k]+' 150 270)');measure()}
+document.querySelectorAll('.mm').forEach(function(g){g.onclick=function(){setMode(g.dataset.m)}});
+function mk(){var s='';[['r',red,'#ff5d73','+'],['b',black,'#111','−']].forEach(function(a){if(!a[1])return;var g=document.querySelector('.pad[data-p='+a[1]+'] circle:nth-child(2)');var x=g.getAttribute('cx'),y=g.getAttribute('cy');
+ s+='<circle cx="'+x+'" cy="'+y+'" r="11" fill="none" stroke="'+(a[0]=='r'?'#ff5d73':'#fff')+'" stroke-width="4"/><circle cx="'+x+'" cy="'+y+'" r="5" fill="'+a[2]+'"/>'});document.getElementById('pm').innerHTML=s}
+document.querySelectorAll('.pad').forEach(function(g){g.onclick=function(){var p=g.dataset.p;if(!red){red=p}else if(!black){black=p}else{red=p;black=null}mk();measure()}});
+document.getElementById('clr').onclick=function(){red=black=null;mk();measure()};
+document.getElementById('pw').onclick=function(){pw=!pw;this.classList.toggle('on',pw);this.textContent=pw?'🔋 باتری وصل است (برد روشن)':'🔋 باتری وصل است؟ (برد خاموش)';measure()};
+ms();})();
+""" + "</script>")
+    return _tools_page("مولتی‌متر", body)
+def tool_iron():
+    svg = ("<svg viewBox='0 0 420 300' id='st'>"
+           "<rect x='20' y='120' width='170' height='150' rx='16' fill='#1f2933' stroke='#0b0f14' stroke-width='3'/><rect x='34' y='134' width='142' height='50' rx='8' fill='#050a08'/>"
+           "<text id='tt' x='160' y='172' font-size='36' text-anchor='end' fill='#ff7a1a' class='lcd'>---</text><text x='44' y='156' font-size='11' fill='#ff7a1a'>°C  SET</text>"
+           "<circle cx='105' cy='226' r='26' fill='#2f3b47' stroke='#0b0f14' stroke-width='3'/><g id='kn'><rect x='102' y='203' width='6' height='18' rx='2' fill='#ffb020'/></g>"
+           "<rect x='30' y='252' width='60' height='10' rx='3' fill='#475569'/><text x='60' y='248' font-size='9' fill='#94a3b8' text-anchor='middle'>اسفنج / فنر</text>"
+           "<path d='M190 195 C230 195 230 150 270 150' stroke='#111' stroke-width='6' fill='none'/>"
+           "<g transform='rotate(-14 280 140)'><rect x='262' y='128' width='120' height='24' rx='12' fill='#2f3b47' stroke='#0b0f14' stroke-width='2'/>"
+           "<rect x='376' y='134' width='22' height='12' fill='#9ca3af'/><path id='tip' d='M398 134 L428 140 L398 146 Z' fill='#d1d5db'/></g>"
+           "<circle id='glow' cx='418' cy='139' r='10' fill='#ff7a1a' opacity='0'/>"
+           "<g id='jt' transform='translate(260 205)'></g></svg>")
+    jt = {"good": "<ellipse cx='0' cy='28' rx='46' ry='9' fill='#b45309'/><path d='M-32 28 Q0 -14 32 28 Z' fill='#e5e7eb' stroke='#9ca3af'/><rect x='-3' y='-30' width='6' height='54' fill='#cbd5e1'/>",
+          "cold": "<ellipse cx='0' cy='28' rx='46' ry='9' fill='#b45309'/><circle cx='0' cy='12' r='17' fill='#6b7280' stroke='#4b5563'/><rect x='-3' y='-30' width='6' height='42' fill='#cbd5e1'/>",
+          "burn": "<ellipse cx='0' cy='28' rx='46' ry='9' fill='#3b2a1a'/><path d='M-46 28 L-30 18 L-20 30 Z' fill='#3b2a1a'/><path d='M-32 28 Q0 6 32 28 Z' fill='#4b5563'/><rect x='-3' y='-30' width='6' height='54' fill='#cbd5e1'/>"}
+    import json as _j
+    body = ("<h1 class='gt'>🔥 هویه (لحیم‌کاری)</h1><p class='mut'>دما، زمان، فلکس و تمیز بودن نوک را تنظیم کن و ببین لحیم چطور می‌شود.</p>"
+            "<div class='dev wide'>" + svg + "</div>" + DISC +
+            "<div class='ctl'><label>دمای هویه: <b id='tv'>330</b> °C<input id='t' type='range' min='150' max='450' step='10' value='330'></label>"
+            "<label>زمان تماس: <b id='sv'>3</b> ثانیه<input id='s' type='range' min='1' max='9' value='3'></label>"
+            "<label>نوع نوک<select id='ty'><option value='c'>مخروطی (عمومی)</option><option value='k'>چاقویی (پد بزرگ)</option><option value='f'>ریز (قطعه‌ی کوچک)</option></select></label></div>"
+            "<div class='tg2'><button id='fx' class='on'>🧪 فلکس (روان‌ساز) استفاده شد</button><button id='cl' class='on'>🧽 نوک تمیز و قلع‌اندود است</button></div>"
+            "<button class='act' id='go'>لحیم کن</button><div class='res' id='rs'>تنظیم کن و «لحیم کن» را بزن.</div>" +
+            _lesson("هویه با گرمای نوک، لحیم (آلیاژ قلع) را ذوب می‌کند تا دو فلز را به هم وصل کند. لحیم خوب براق، مخروطی و صاف است.",
+                    [("ایستگاه و نمایشگر دما", "دمای نوک را ثابت نگه می‌دارد؛ عدد تنظیمی را با دمای واقعی سنجیده‌ی نوک مقایسه کنید."),
+                     ("نوک (Tip)", "شکل نوک بسته به قطعه عوض می‌شود. نوک تمیز و قلع‌اندود گرما را خوب منتقل می‌کند."),
+                     ("فلکس", "ماده‌ای که اکسید را پاک می‌کند تا لحیم خوب پخش شود.")],
+                    ["هویه را روشن کن و صبر کن به دمای تنظیمی برسد.", "نوک را روی اسفنج مرطوب یا فنر تمیز کن و کمی لحیم روی آن بکش (قلع‌اندود).",
+                     "نوک را هم‌زمان به پد و پایه‌ی قطعه بچسبان تا هر دو گرم شوند.", "لحیم را به محل اتصال بده (نه به نوک)؛ پس از پخش شدن، اول لحیم و بعد هویه را بردار.",
+                     "بدون تکان دادن صبر کن سرد شود و براقی و شکل مخروطی را ببین."],
+                    ["دمای خیلی بالا: پد کنده یا سوخته می‌شود.", "دمای خیلی پایین یا نوک کثیف: لحیم «سرد» و گوله‌ای و بی‌اتصال.", "ندادن فلکس: لحیم پخش نمی‌شود.", "نگه داشتن طولانی روی قطعه‌ی حساس."],
+                    "نوک هویه بسیار داغ است؛ هرگز آن را نگیرید و روی میز بدون پایه نگذارید. دود فلکس را استنشاق نکنید (هواکش). برای گوشی ابتدا باتری را جدا کنید.") +
+            _quiz([["لحیم را روی کجا می‌گذاری؟", ["روی نوک هویه", "روی محل اتصال گرم‌شده", "روی هر جای برد"], 1],
+                   ["لحیم گوله‌ای و مات معمولاً یعنی؟", ["لحیم سرد یا کثیفی/نبود فلکس", "لحیم عالی", "فقط رنگ ماده"], 0],
+                   ["بعد از لحیم‌کاری اول چه را برمی‌داری؟", ["هویه", "لحیم", "هر دو با هم"], 1]]) +
+            "<script>(function(){var J=" + _j.dumps(jt) + r"""
+;function $(i){return document.getElementById(i)}var fx=true,cl=true;
+function upd(){$('tv').textContent=$('t').value;$('sv').textContent=$('s').value;$('tt').textContent=$('t').value;
+ $('kn').setAttribute('transform','rotate('+((+$('t').value-150)/300*270-135)+' 105 226)');$('glow').setAttribute('opacity',Math.max(0,(+$('t').value-250)/300))}
+['t','s'].forEach(function(i){$(i).oninput=upd});
+$('fx').onclick=function(){fx=!fx;this.classList.toggle('on',fx);this.textContent=fx?'🧪 فلکس (روان‌ساز) استفاده شد':'🧪 فلکس استفاده نشد'};
+$('cl').onclick=function(){cl=!cl;this.classList.toggle('on',cl);this.textContent=cl?'🧽 نوک تمیز و قلع‌اندود است':'🧽 نوک کثیف/اکسیده است'};
+$('go').onclick=function(){var T=+$('t').value,S=+$('s').value,why=[],k='good';
+ if(T>400||S>6){k='burn';why.push(T>400?'دما خیلی بالا بود':'زمان تماس زیاد بود')}
+ else if(T<280||!cl||!fx||S<2){k='cold';if(T<280)why.push('دما پایین بود');if(!cl)why.push('نوک کثیف بود و گرما منتقل نشد');if(!fx)why.push('فلکس نداشتی');if(S<2)why.push('زمان تماس کم بود')}
+ $('jt').innerHTML=J[k];var r=$('rs');
+ if(k=='good'){r.className='res ok';r.textContent='لحیم عالی: براق، مخروطی و صاف. (دمای '+T+'، '+S+' ثانیه)'}
+ else if(k=='cold'){r.className='res bad';r.textContent='لحیم سرد/گوله‌ای: '+why.join('، ')+'. دوباره امتحان کن.'}
+ else{r.className='res bad';r.textContent='پد سوخت یا کنده شد: '+why.join('، ')+'. دمای کمتر و زمان کوتاه‌تر.'}};
+upd();})();</script>""")
+    return _tools_page("هویه", body)
+def tool_hotair():
+    svg = ("<svg viewBox='0 0 440 300' id='ha'>"
+           "<rect x='14' y='100' width='170' height='170' rx='16' fill='#2b3440' stroke='#0b0f14' stroke-width='3'/><rect x='28' y='114' width='142' height='46' rx='8' fill='#050a08'/>"
+           "<text id='ht' x='158' y='150' font-size='32' text-anchor='end' fill='#ff4d4d' class='lcd'>---</text><text x='36' y='130' font-size='10' fill='#ff4d4d'>°C</text>"
+           "<text id='hf' x='158' y='188' font-size='18' text-anchor='end' fill='#4dd2ff' class='lcd'>-</text><text x='36' y='188' font-size='10' fill='#4dd2ff'>AIR</text>"
+           "<circle cx='60' cy='235' r='20' fill='#3a4552' stroke='#0b0f14' stroke-width='3'/><rect x='57' y='217' width='6' height='13' fill='#ffb020'/>"
+           "<circle cx='125' cy='235' r='20' fill='#3a4552' stroke='#0b0f14' stroke-width='3'/><rect x='122' y='217' width='6' height='13' fill='#4dd2ff'/>"
+           "<path d='M184 170 C230 170 230 90 275 90' stroke='#111' stroke-width='8' fill='none'/>"
+           "<g id='gun' transform='translate(0 0)'><rect x='262' y='62' width='92' height='54' rx='14' fill='#374151' stroke='#0b0f14' stroke-width='3'/>"
+           "<path d='M354 74 L396 84 L396 96 L354 106 Z' fill='#9ca3af' stroke='#4b5563'/><rect x='292' y='116' width='26' height='56' rx='8' fill='#1f2937'/></g>"
+           "<g id='air' opacity='.0'><path d='M398 86 q30 10 6 28 M398 90 q42 14 8 40 M398 94 q54 20 10 56' stroke='#ff7a1a' stroke-width='3' fill='none' stroke-linecap='round'/></g>"
+           "<rect x='290' y='222' width='140' height='60' rx='6' fill='#0f5132' stroke='#2dd4a0' stroke-width='2'/>"
+           "<g id='part'><rect x='338' y='236' width='44' height='24' rx='3' fill='#111827' stroke='#8fb3a8'/><text x='360' y='252' font-size='9' text-anchor='middle' fill='#fff' id='pn'>IC</text></g>"
+           "<text x='360' y='276' font-size='9' fill='#b8e6c8' text-anchor='middle'>برد نمونه</text></svg>")
+    body = ("<h1 class='gt'>🌬️ هیتر (هیتر هوای گرم)</h1><p class='mut'>دما، شدت باد، فاصله و زمان را تنظیم کن و قطعه‌ی هدف را باز کن.</p>"
+            "<div class='dev wide'>" + svg + "</div>" + DISC +
+            "<div class='ctl'><label>قطعه‌ی هدف<select id='pt'><option value='ic'>آی‌سی کوچک SMD</option><option value='cap'>خازن/مقاومت ریز</option>"
+            "<option value='bga'>آی‌سی BGA بزرگ</option><option value='con'>کانکتور پلاستیکی</option></select></label>"
+            "<label>دما: <b id='tv'>350</b> °C<input id='t' type='range' min='100' max='480' step='10' value='350'></label>"
+            "<label>شدت باد: <b id='fv'>3</b><input id='f' type='range' min='1' max='8' value='3'></label>"
+            "<label>فاصله‌ی نازل: <b id='dv'>2</b> سانتی‌متر<input id='d' type='range' min='1' max='6' value='2'></label>"
+            "<label>زمان گرم کردن: <b id='sv'>20</b> ثانیه<input id='s' type='range' min='5' max='70' step='5' value='20'></label></div>"
+            "<div class='tg2'><button id='ph'>♨️ پری‌هیت (گرم کردن زیر برد)</button><button id='fx' class='on'>🧪 فلکس</button><button id='kp'>🟨 نوار کاپتون روی قطعه‌های اطراف</button></div>"
+            "<button class='act' id='go'>شروع</button><div class='res' id='rs'>تنظیم کن و «شروع» را بزن.</div>" +
+            _lesson("هیتر هوای گرم را داغ می‌کند تا لحیم قطعه‌های SMD ذوب شود و بتوان قطعه را برداشت یا گذاشت. دما و باد دو عدد حساس‌اند.",
+                    [("دمای هوا", "باید لحیم را ذوب کند ولی برد و قطعه را نسوزاند."), ("شدت باد", "زیاد باشد قطعه‌های کوچک اطراف را می‌پراند."),
+                     ("نازل و فاصله", "هرچه نازل کوچک‌تر و فاصله بیشتر، گرما پخش‌تر و ملایم‌تر.")],
+                    ["باتری را جدا کن و قطعه‌های حساس/پلاستیکی اطراف را با کاپتون بپوشان.", "فلکس بزن تا لحیم روان‌تر شود.",
+                     "با باد کم و دمای مناسب، دایره‌وار روی قطعه حرکت بده و ثابت نایست.", "وقتی لحیم ذوب شد (قطعه با پنس راحت جدا شد) فوراً هوا را دور کن.",
+                     "برای آی‌سی‌های بزرگ از پری‌هیت استفاده کن تا برد تاب نخورد."],
+                    ["باد زیاد: قطعه‌های ریز اطراف پرت می‌شوند.", "دمای زیاد یا زمان طولانی: برد قهوه‌ای و پد کنده می‌شود.", "نگه داشتن نازل کنار کانکتورهای پلاستیکی.", "کار بدون پری‌هیت روی آی‌سی بزرگ."],
+                    "هوای خروجی بسیار داغ است. نازل را به سمت باتری، صفحه و دست نگیر؛ باتری حتماً جدا باشد. دود فلکس را استنشاق نکن و بعد از کار هیتر را روی پایه بگذار تا خنک شود.") +
+            _quiz([["چرا باد زیاد خطرناک است؟", ["رنگ برد را عوض می‌کند", "قطعه‌های ریز اطراف را می‌پراند", "هیچ خطری ندارد"], 1],
+                   ["آی‌سی بزرگ BGA را با چه چیزی بهتر است باز کنی؟", ["بدون پری‌هیت", "با پری‌هیت و دمای کنترل‌شده", "با دمای حداکثر"], 1],
+                   ["اطراف قطعه کانکتور پلاستیکی هست، چه می‌کنی؟", ["نوار کاپتون می‌چسبانم", "دمای بیشتر می‌زنم", "کاری نمی‌کنم"], 0]]) +
+            "<script>" + r"""(function(){function $(i){return document.getElementById(i)}var ph=false,fx=true,kp=false;
+function upd(){$('tv').textContent=$('t').value;$('fv').textContent=$('f').value;$('dv').textContent=$('d').value;$('sv').textContent=$('s').value;$('ht').textContent=$('t').value;$('hf').textContent=$('f').value;
+ $('air').setAttribute('opacity',(+$('t').value>200?.9:.15))}
+['t','f','d','s'].forEach(function(i){$(i).oninput=upd});
+$('ph').onclick=function(){ph=!ph;this.classList.toggle('on',ph)};$('fx').onclick=function(){fx=!fx;this.classList.toggle('on',fx)};$('kp').onclick=function(){kp=!kp;this.classList.toggle('on',kp)};
+$('pt').onchange=function(){$('pn').textContent={ic:'IC',cap:'C',bga:'BGA',con:'CON'}[this.value]};
+$('go').onclick=function(){var p=$('pt').value,T=+$('t').value,F=+$('f').value,D=+$('d').value,S=+$('s').value;var eff=T-(D-2)*25;var msg=[],k='ok';
+ var lo=p=='cap'?280:(p=='bga'?330:300),hi=p=='cap'?380:420;
+ if(p=='con'&&eff>240&&!kp){k='bad';msg.push('کانکتور پلاستیکی ذوب/تغییر شکل داد؛ دمای کمتر یا پوشاندن با کاپتون لازم بود')}
+ if(F>(p=='cap'?3:5)){k='bad';msg.push('باد زیاد بود و قطعه‌های ریز اطراف پریدند')}
+ if(p=='bga'&&!ph){k='bad';msg.push('بدون پری‌هیت، برد دچار تاب‌خوردگی و ترک شد')}
+ if(eff>hi||S>50){k='bad';msg.push('برد قهوه‌ای شد و پد کنده شد (دما/زمان زیاد)')}
+ if(k=='ok'&&(eff<lo||S<10)){k='warn';msg.push('هنوز لحیم کامل ذوب نشده؛ قطعه جدا نشد (دمای مؤثر '+Math.round(eff)+' یا زمان کم)')}
+ if(k=='ok'&&!fx)msg.push('(بدون فلکس هم جدا شد ولی لحیم پخش‌شدگی خوبی ندارد)');
+ var r=$('rs');if(k=='ok'){r.className='res ok';r.textContent='قطعه راحت جدا شد. دمای مؤثر ≈ '+Math.round(eff)+'°C، باد '+F+'، '+S+' ثانیه. '+msg.join(' ')}
+ else{r.className='res bad';r.textContent=msg.join('؛ ')+'.'}};
+upd();})();</script>""")
+    return _tools_page("هیتر", body)
+
+
+def tool_separator():
+    svg = ("<svg viewBox='0 0 440 280' id='sp'>"
+           "<rect x='30' y='160' width='380' height='100' rx='14' fill='#2b3440' stroke='#0b0f14' stroke-width='3'/>"
+           "<rect x='60' y='142' width='320' height='24' rx='6' fill='#4b5563' stroke='#0b0f14' stroke-width='3'/>"
+           "<rect x='86' y='176' width='84' height='30' rx='5' fill='#050a08'/><text id='st' x='164' y='199' font-size='20' text-anchor='end' fill='#ff7a1a' class='lcd'>--</text>"
+           "<text x='92' y='190' font-size='9' fill='#ff7a1a'>°C</text><circle cx='250' cy='192' r='14' fill='#3a4552'/><text x='250' y='222' font-size='10' fill='#94a3b8' text-anchor='middle'>مکش</text>"
+           "<circle id='vac' cx='250' cy='192' r='6' fill='#374151'/><rect x='300' y='176' width='80' height='56' rx='8' fill='#1f2937'/><text x='340' y='208' font-size='10' fill='#94a3b8' text-anchor='middle'>پمپ خلأ</text>"
+           "<g id='ph'><rect x='130' y='84' width='180' height='56' rx='10' fill='#111827' stroke='#8fb3a8' stroke-width='2'/><rect x='138' y='92' width='164' height='40' rx='6' fill='#1e3a5f'/>"
+           "<text x='220' y='117' font-size='11' fill='#bcd7ff' text-anchor='middle'>صفحه‌ی گوشی (روی پلیت)</text></g>"
+           "<g id='wire' opacity='0'><path d='M110 100 L330 100' stroke='#e5e7eb' stroke-width='3'/><circle cx='110' cy='100' r='6' fill='#ffb020'/><circle cx='330' cy='100' r='6' fill='#ffb020'/></g>"
+           "<g id='heat' opacity='0'><path d='M150 150 q8 -14 0 -26 M200 150 q8 -14 0 -26 M250 150 q8 -14 0 -26 M300 150 q8 -14 0 -26' stroke='#ff7a1a' stroke-width='3' fill='none' stroke-linecap='round'/></g></svg>")
+    body = ("<h1 class='gt'>🧲 سپراتور (جداکننده‌ی شیشه از نمایشگر)</h1><p class='mut'>برای تعویض شیشه‌ی شکسته‌ی جلوی گوشی با حفظ خود نمایشگر استفاده می‌شود. دما، مکش و زمان را تنظیم کن.</p>"
+            "<div class='dev wide'>" + svg + "</div>" + DISC +
+            "<div class='ctl'><label>نوع صفحه<select id='ty'><option value='lcd'>LCD تخت</option><option value='oled'>OLED تخت</option><option value='curve'>OLED خمیده (لبه‌ی منحنی)</option></select></label>"
+            "<label>دمای پلیت: <b id='tv'>90</b> °C<input id='t' type='range' min='50' max='150' step='5' value='90'></label>"
+            "<label>زمان گرم کردن: <b id='sv'>3</b> دقیقه<input id='s' type='range' min='1' max='10' value='3'></label></div>"
+            "<div class='tg2'><button id='bt' class='on'>🔋 باتری جدا شده</button><button id='vc' class='on'>🌀 مکش (خلأ) روشن</button><button id='wr'>🧵 سیم جداکننده</button></div>"
+            "<button class='act' id='go'>جدا کن</button><div class='res' id='rs'>تنظیم کن و «جدا کن» را بزن.</div>" +
+            _lesson("سپراتور (Separator) یک پلیت گرم با مکش است. گرما چسب بین شیشه و نمایشگر را نرم می‌کند و سیم نازک دو لایه را آرام جدا می‌کند.",
+                    [("پلیت گرم", "گرمای یکنواخت و قابل‌تنظیم می‌دهد."), ("مکش (خلأ)", "گوشی را روی پلیت ثابت نگه می‌دارد."), ("سیم یا ابزار نازک", "پس از نرم شدن چسب، لایه‌ها را آرام جدا می‌کند.")],
+                    ["گوشی را خاموش کن، باتری را جدا کن و پشت/قاب را باز کن.", "صفحه را روی پلیت بگذار و مکش را روشن کن.", "پلیت را روی دمای مناسب همان مدل بگذار و صبور بمان.",
+                     "وقتی چسب نرم شد، با سیم نازک و بدون زور از یک گوشه شروع کن.", "پس از جدا شدن، چسب باقی‌مانده را با روش مخصوص تمیز و شیشه‌ی نو را بچسبان."],
+                    ["دمای کم و عجله: شیشه یا نمایشگر ترک می‌خورد.", "دمای زیاد یا زمان طولانی: نمایشگر OLED خط می‌افتد یا می‌سوزد.", "باتری روی گوشی وقتی پلیت گرم است.", "کشیدن زور با سیم."],
+                    "صفحه‌های OLED خمیده بسیار حساس‌اند و معمولاً جدا کردنشان ریسک بالایی دارد. باتری را حتماً جدا کنید؛ پلیت داغ است و شیشه‌ی شکسته خطر بریدگی دارد (دستکش و عینک).") +
+            _quiz([["چرا باتری باید قبل از گرم کردن جدا شود؟", ["برای راحتی", "گرمای پلیت باتری لیتیومی را خطرناک می‌کند", "اهمیتی ندارد"], 1],
+                   ["اگر سیم را زود و با زور بکشی چه می‌شود؟", ["شیشه یا نمایشگر ترک می‌خورد", "بهتر جدا می‌شود", "فرقی ندارد"], 0],
+                   ["مکش چه کاری می‌کند؟", ["گوشی را روی پلیت ثابت نگه می‌دارد", "گوشی را سرد می‌کند", "چسب را پاک می‌کند"], 0]]) +
+            "<script>" + r"""(function(){function $(i){return document.getElementById(i)}var bt=true,vc=true,wr=false;
+function upd(){$('tv').textContent=$('t').value;$('sv').textContent=$('s').value;$('st').textContent=$('t').value;$('heat').setAttribute('opacity',(+$('t').value>70?.9:.2));$('vac').setAttribute('fill',vc?'#22e6b0':'#374151')}
+['t','s'].forEach(function(i){$(i).oninput=upd});
+$('bt').onclick=function(){bt=!bt;this.classList.toggle('on',bt);this.textContent=bt?'🔋 باتری جدا شده':'🔋 باتری روی گوشی است'};
+$('vc').onclick=function(){vc=!vc;this.classList.toggle('on',vc);this.textContent=vc?'🌀 مکش (خلأ) روشن':'🌀 مکش خاموش';upd()};
+$('wr').onclick=function(){wr=!wr;this.classList.toggle('on',wr);$('wire').setAttribute('opacity',wr?1:0)};
+$('go').onclick=function(){var ty=$('ty').value,T=+$('t').value,S=+$('s').value,m=[],k='ok';
+ if(!bt){k='bad';m.push('باتری روی گوشی بود؛ خطر جدی آتش/باد کردن. هرگز!')}
+ if(!vc){k='bad';m.push('بدون مکش گوشی روی پلیت جابه‌جا شد و سیم لغزید')}
+ if(ty=='curve'){m.push('هشدار: OLED خمیده بسیار حساس است؛ بیشتر تعمیرکارها فقط تعویض کل نمایشگر را توصیه می‌کنند');if(k=='ok')k='warn'}
+ var ef=T*Math.min(1,S/3);
+ if(T>(ty=='lcd'?130:110)||S>8){k='bad';m.push('گرمای زیاد: نمایشگر آسیب دید (لکه/خط)')}
+ else if(ef<70||!wr){if(k!='bad'){k='bad';m.push(!wr?'سیم جداکننده را نگذاشتی':'چسب هنوز نرم نشده بود و شیشه ترک خورد (دما/زمان کم)')}}
+ var r=$('rs');if(k=='ok'){r.className='res ok';r.textContent='شیشه آرام جدا شد و نمایشگر سالم ماند. (دمای مؤثر ≈ '+Math.round(ef)+')'}
+ else if(k=='warn'){r.className='res';r.textContent=m.join('؛ ')+'.'}else{r.className='res bad';r.textContent=m.join('؛ ')+'.'}};
+upd();})();</script>""")
+    return _tools_page("سپراتور", body)
+def tool_psu():
+    svg = ("<svg viewBox='0 0 440 270' id='ps'>"
+           "<rect x='10' y='10' width='420' height='250' rx='16' fill='#2c333b' stroke='#0b0f14' stroke-width='3'/>"
+           "<rect x='30' y='30' width='170' height='62' rx='8' fill='#050a08'/><text id='dv' x='190' y='78' font-size='46' text-anchor='end' fill='#ff4d4d' class='lcd'>0.00</text><text x='38' y='46' font-size='11' fill='#ff4d4d'>V</text>"
+           "<rect x='230' y='30' width='170' height='62' rx='8' fill='#050a08'/><text id='da' x='390' y='78' font-size='46' text-anchor='end' fill='#4dff88' class='lcd'>0.000</text><text x='238' y='46' font-size='11' fill='#4dff88'>A</text>"
+           "<circle cx='80' cy='160' r='34' fill='#3a4552' stroke='#0b0f14' stroke-width='3'/><g id='k1'><rect x='77' y='128' width='6' height='20' rx='2' fill='#ffb020'/></g><text x='80' y='214' font-size='12' fill='#cbd5e1' text-anchor='middle'>ولتاژ</text>"
+           "<circle cx='180' cy='160' r='34' fill='#3a4552' stroke='#0b0f14' stroke-width='3'/><g id='k2'><rect x='177' y='128' width='6' height='20' rx='2' fill='#4dd2ff'/></g><text x='180' y='214' font-size='12' fill='#cbd5e1' text-anchor='middle'>محدودیت جریان</text>"
+           "<rect id='ob' x='255' y='138' width='64' height='44' rx='10' fill='#b91c1c' stroke='#0b0f14' stroke-width='3'/><text id='ot' x='287' y='166' font-size='14' fill='#fff' text-anchor='middle'>OUT</text>"
+           "<circle id='cv' cx='346' cy='146' r='7' fill='#14532d'/><text x='346' y='170' font-size='10' fill='#cbd5e1' text-anchor='middle'>CV</text>"
+           "<circle id='cc' cx='388' cy='146' r='7' fill='#7f1d1d'/><text x='388' y='170' font-size='10' fill='#cbd5e1' text-anchor='middle'>CC</text>"
+           "<circle cx='300' cy='228' r='13' fill='#b91c1c' stroke='#111' stroke-width='3'/><text x='300' y='252' font-size='10' fill='#cbd5e1' text-anchor='middle'>+</text>"
+           "<circle cx='360' cy='228' r='13' fill='#111' stroke='#555' stroke-width='3'/><text x='360' y='252' font-size='10' fill='#cbd5e1' text-anchor='middle'>−</text></svg>")
+    body = ("<h1 class='gt'>⚡ منبع تغذیه‌ی رومیزی (Bench Power Supply)</h1><p class='mut'>جایگزین باتری هنگام عیب‌یابی است. ولتاژ و حد جریان را بگذار، خروجی را روشن کن و الگوی جریان را بخوان.</p>"
+            "<div class='dev wide'>" + svg + "</div>" + DISC +
+            "<div class='ctl'><label>ولتاژ: <b id='vv'>4.00</b> V<input id='v' type='range' min='0' max='6' step='0.05' value='4'></label>"
+            "<label>محدودیت جریان: <b id='iv'>1.0</b> A<input id='i' type='range' min='0.1' max='3' step='0.1' value='1'></label>"
+            "<label>حالت گوشی نمونه<select id='sc'><option value='ok'>سالم؛ بوت عادی</option><option value='short'>اتصال کوتاه روی ریل تغذیه</option>"
+            "<option value='dead'>بدون مصرف (مسیر قطع)</option><option value='loop'>بوت‌لوپ</option><option value='leak'>نشتی/مصرف زیاد در حالت آماده‌باش</option></select></label></div>"
+            "<button class='act' id='go'>خروجی ON/OFF</button><canvas id='cn' width='420' height='150' style='width:100%;max-width:560px;background:#050a08;border:1px solid var(--gb);border-radius:14px;margin-top:10px'></canvas>"
+            "<div class='res' id='rs'>خروجی را روشن کن.</div>" +
+            _lesson("منبع تغذیه ولتاژ ثابت می‌دهد و جریان مصرفی را نشان می‌دهد. با «حد جریان» جلوی سوختن قطعه در اتصال کوتاه را می‌گیریم. الگوی جریان هنگام روشن شدن، سرنخ عیب است.",
+                    [("نمایشگر V و A", "ولتاژ خروجی و جریان لحظه‌ای مصرف."), ("حد جریان (Current Limit)", "اگر مصرف از آن بیشتر شود، جریان قطع/محدود می‌شود و ولتاژ افت می‌کند."), ("CV/CC", "CV یعنی ولتاژ ثابت، CC یعنی دستگاه جریان را محدود کرده (معمولاً نشانه‌ی مصرف زیاد/اتصال کوتاه).")],
+                    ["اول خروجی خاموش؛ ولتاژ را (طبق باتری همان مدل) و حد جریان را پایین تنظیم کن.", "سیم قرمز به «+» و سیاه به «−» باتری گوشی (کانکتور مناسب).", "خروجی را روشن کن و جریان را در لحظه‌ی روشن شدن ببین.", "با نمونه‌ی سالم یا مرجع همان مدل مقایسه کن.",
+                     "اگر CC روشن شد یا جریان زیاد است، دنبال قطعه‌ی داغ بگرد و خروجی را فوراً ببند."],
+                    ["جا به جا کردن + و − (قطب معکوس): آسیب جدی.", "حد جریان خیلی بالا: در اتصال کوتاه قطعه می‌سوزد.", "ولتاژ بیش از حد: آسیب به مدار.", "تفسیر عدد یک گوشی با گوشی‌ای از مدل دیگر."],
+                    "قبل از وصل کردن، قطب‌ها را دو بار چک کن. ولتاژ باتری گوشی مدل‌به‌مدل فرق می‌کند؛ مقدار درست را از مشخصات همان مدل بخوان (نیازمند تأیید). هنگام اتصال کوتاه قطعه‌ی داغ را لمس نکن.") +
+            _quiz([["CC روشن شد؛ یعنی چه؟", ["جریان محدود شده؛ مصرف زیاد یا اتصال کوتاه", "همه چیز عالی است", "ولتاژ کم است"], 0],
+                   ["چرا حد جریان را پایین تنظیم می‌کنیم؟", ["برای سریع‌تر روشن شدن", "تا در اتصال کوتاه قطعه نسوزد", "فرقی ندارد"], 1],
+                   ["جریان صفر هنگام روشن کردن معمولاً یعنی؟", ["مسیر قطع یا کلید/باتری نامناسب", "اتصال کوتاه", "گوشی عالی است"], 0]]) +
+            "<script>" + r"""(function(){function $(i){return document.getElementById(i)}var on=false,t0=0,tm=null,hist=[];
+function demand(sc,t){ // آموزشی: آمپر
+ if(sc=='ok')return t<0.4?0:t<1.2?0.08+0.05*Math.sin(t*9):t<3?0.18+0.1*Math.sin(t*3):0.12+0.03*Math.sin(t*2);
+ if(sc=='short')return 9;if(sc=='dead')return 0;
+ if(sc=='loop'){var c=t%4;return c<0.4?0:c<2.6?0.2+0.1*Math.sin(c*8):0.02}
+ if(sc=='leak')return 0.35+0.03*Math.sin(t*5)}
+var HELP={ok:'جریان به‌تدریج بالا می‌رود و بعد پایدار می‌شود: بوت عادی (الگوی آموزشی).',short:'جریان فوراً به سقف حد جریان می‌رسد و ولتاژ افت می‌کند (CC): اتصال کوتاه؛ قطعه‌ی داغ را پیدا کن.',
+ dead:'جریان صفر یا تقریباً صفر: مسیر قطع، کانکتور/باتری یا کلید مشکل دارد.',loop:'جریان بالا می‌رود، می‌افتد و دوباره تکرار می‌شود: بوت‌لوپ (ریست مداوم؛ نرم‌افزار/حافظه/تغذیه).',leak:'مصرف بالای ثابت در حالت آماده‌باش: نشتی؛ دنبال قطعه‌ی گرم‌شونده بگرد.'};
+function upd(){$('vv').textContent=(+$('v').value).toFixed(2);$('iv').textContent=(+$('i').value).toFixed(1);$('k1').setAttribute('transform','rotate('+((+$('v').value)/6*270-135)+' 80 160)');$('k2').setAttribute('transform','rotate('+((+$('i').value)/3*270-135)+' 180 160)');
+ if(!on){$('dv').textContent=(+$('v').value).toFixed(2);$('da').textContent='0.000'}}
+['v','i','sc'].forEach(function(i){$(i).oninput=upd;$(i).onchange=upd});
+function draw(){var c=$('cn').getContext('2d');c.clearRect(0,0,420,150);c.strokeStyle='#1f3b34';for(var y=0;y<150;y+=30){c.beginPath();c.moveTo(0,y);c.lineTo(420,y);c.stroke()}
+ c.strokeStyle='#4dff88';c.lineWidth=2;c.beginPath();hist.forEach(function(p,i){var x=i/hist.length*420;var y=145-Math.min(1,p/(+$('i').value*1.1))*135;if(i==0)c.moveTo(x,y);else c.lineTo(x,y)});c.stroke();
+ c.fillStyle='#8fb3a8';c.font='11px system-ui';c.fillText('جریان نسبت به زمان (آموزشی)',8,14)}
+function tick(){var t=(Date.now()-t0)/1000;var V=+$('v').value,L=+$('i').value,sc=$('sc').value;var d=demand(sc,t);var cur=Math.min(d,L),cc=d>L;var v=cc?V*Math.max(0.05,cur/d):V;
+ $('dv').textContent=v.toFixed(2);$('da').textContent=cur.toFixed(3);$('cc').setAttribute('fill',cc?'#ff4d4d':'#7f1d1d');$('cv').setAttribute('fill',cc?'#14532d':'#4dff88');
+ hist.push(cur);if(hist.length>120)hist.shift();draw();
+ var r=$('rs');r.className='res '+(cc?'bad':'');var msg=HELP[sc];if(V>4.5)msg+=' ⚠ ولتاژ بالاتر از معمول باتری گوشی است؛ مقدار درست مدل را چک کن.';
+ if(sc=='short'&&L>2)msg+=' ⚠ حد جریان خیلی بالاست؛ در اتصال کوتاه واقعی قطعه می‌سوزد.';r.textContent=msg}
+$('go').onclick=function(){on=!on;$('ob').setAttribute('fill',on?'#15803d':'#b91c1c');$('ot').textContent=on?'ON':'OUT';
+ if(on){t0=Date.now();hist=[];tm=setInterval(tick,120)}else{clearInterval(tm);upd();$('cc').setAttribute('fill','#7f1d1d');$('cv').setAttribute('fill','#14532d');$('rs').className='res';$('rs').textContent='خروجی خاموش شد.'}};
+upd();draw();})();</script>""")
+    return _tools_page("منبع تغذیه", body)
+
+
+TOOLS = [("multimeter", "🔌", "مولتی‌متر", "ولتاژ، مقاومت، پیوستگی و دیود؛ با برد تمرینی و ماموریت", tool_multimeter),
+         ("psu", "⚡", "منبع تغذیه‌ی رومیزی", "جریان بوت، حد جریان، CV/CC و الگوی عیب", tool_psu),
+         ("iron", "🔥", "هویه", "دما، زمان، فلکس و لحیم سرد/سوخته", tool_iron),
+         ("hotair", "🌬️", "هیتر", "دما، باد، فاصله و پری‌هیت", tool_hotair),
+         ("separator", "🧲", "سپراتور", "دمای پلیت، مکش و جدا کردن شیشه", tool_separator)]
+
+def tools_index():
+    body = ("<h1 class='gt'>🛠️ ابزارها</h1><p class='mut'>شبیه‌ساز تعاملی ابزارهای تعمیر؛ با دکمه و صفحه‌ی نمایش شبیه دستگاه واقعی. تمرین کن، اشتباه کن و ببین چه می‌شود؛ بدون خطر برای گوشی.</p><div class='grid'>")
+    for k, ic, t, s, _f in TOOLS:
+        body += f'<a class="card" href="/tool/{k}"><span class="ic">{ic}</span><span class="tx"><b>{t}</b><small>{s}</small></span></a>'
+    body += "</div>" + DISC
+    return page("ابزارها", body, "me")
+
+def tool_page(k):
+    for kk, _i, _t, _s, f in TOOLS:
+        if kk == k: return f()
+    return page("یافت نشد", "<p>ابزار پیدا نشد.</p>", "me")
 
 
 def calc_page():
@@ -1102,6 +1491,8 @@ class H(BaseHTTPRequestHandler):
             if p == "/mine": return self.send(200, mine_page(qs.get("t", ["bm"])[0]))
             if p == "/stats": return self.send(200, stats_page())
             if p == "/calc": return self.send(200, calc_page())
+            if p == "/tools": return self.send(200, tools_index())
+            if p.startswith("/tool/"): return self.send(200, tool_page(p[6:]))
             if p == "/log": return self.send(200, log_page(qs.get("q", [""])[0].strip()))
             if p == "/log/edit": return self.send(200, log_edit(qs.get("id", [""])[0]))
             if p == "/log/export":
