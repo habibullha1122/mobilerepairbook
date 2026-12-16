@@ -272,9 +272,11 @@ def home():
                  f'<small>{e(v["sub"])} · {len(chs)} فصل</small></span><span class="no">{i}</span></a>')
     body += "</div>"
     body += ('<div class="sec">ابزارها</div><div class="grid"><a class="card" href="/tools"><span class="ic">🛠️</span><span class="tx"><b>ابزارها؛ شبیه‌ساز تعاملی</b>'
-             '<small>مولتی‌متر، هویه، هیتر، سپراتور، منبع تغذیه</small></span><span class="no">جدید</span></a></div>')
+             '<small>مولتی‌متر، هویه، هیتر، سپراتور، منبع تغذیه، اولتراسونیک، پری‌هیتر، میکروسکوپ، ESD</small></span><span class="no">جدید</span></a>'
+             '<a class="card" href="/diag"><span class="ic">🩺</span><span class="tx"><b>عیب‌یاب قدم‌به‌قدم</b><small>علامت را انتخاب کن؛ علت‌های محتمل و روش بررسی</small></span><span class="no">جدید</span></a>'
+             '<a class="card" href="/practice"><span class="ic">🎮</span><span class="tx"><b>تمرین کامل تعمیر</b><small>۷ پرونده‌ی تعمیر با امتیاز</small></span><span class="no">جدید</span></a></div>')
     body += ('<div class="sec">کتاب ساده</div><div class="grid"><a class="card" href="/pdf/s"><span class="ic">📗</span><span class="tx"><b>تعمیرات موبایل به زبان ساده</b>'
-             '<small>مدارها و همه‌ی خرابی‌ها؛ برای مبتدی‌ها · PDF</small></span><span class="no">ساده</span></a></div>')
+             '<small>مدارها و همه‌ی خرابی‌ها · PDF با جست‌وجو و آزمون</small></span><span class="no">ساده</span></a></div>')
     return page("مرجع تعمیرات موبایل", body, "home")
 
 
@@ -379,7 +381,7 @@ def search(q):
             qn = norm(q)
             for i, n, snip, j in ph:
                 sn = e(snip).replace(e(qn), f"<mark style='background:var(--hot);color:#000;border-radius:4px'>{e(qn)}</mark>")
-                body += (f'<a class="card" href="/pdf/{i}?p={n}"><span class="ic">📕</span><span class="tx"><b>جلد {i} · صفحه {n}</b><small>{sn}</small></span></a>')
+                body += (f'<a class="card" href="/pdf/{i}?p={n}"><span class="ic">{"📗" if i == "s" else "📕"}</span><span class="tx"><b>{"کتاب ساده" if i == "s" else f"جلد {i}"} · صفحه {n}</b><small>{sn}</small></span></a>')
             body += "</div>"
     return page("جست‌وجو", body, "search")
 
@@ -388,7 +390,7 @@ def quiz_page(qs):
     vs = "".join(f'<option value="{i}">{e(v["title"])}</option>' for i, (v, _) in BOOK.items())
     if qs is None:
         body = ('<h1 class="gt">آزمون تستی</h1><p class="mut">سؤال‌های چندگزینه‌ای از متن کتاب با تصحیح فوری</p>'
-                f'<form action="/quiz"><select class="s" name="v"><option value="0">همه جلدها</option>{vs}</select>'
+                f'<form action="/quiz"><select class="s" name="v"><option value="0">همه جلدها</option>{vs}<option value="9">📗 کتاب ساده</option></select>'
                 '<input class="s" name="n" value="10" inputmode="numeric" placeholder="تعداد سؤال">'
                 '<button class="btn" style="width:100%;margin-top:8px">🚀 شروع آزمون</button>'
                 '<button class="btn" name="smart" value="1" style="width:100%;margin-top:8px;background:var(--glass);color:var(--fg);border:1px solid var(--gb);box-shadow:none">🎯 آزمون هوشمند (فصل‌های ضعیف)</button></form>')
@@ -409,6 +411,62 @@ show();</script>""" % data
     return page("آزمون", "<h1 class='gt'>آزمون تستی</h1>" + js, "quiz")
 
 
+# ───────────── کتاب ساده: آزمون و جست‌وجو ─────────────
+SIMPLE_G = ["ایمنی و قانون‌ها", "شارژ و باتری", "صفحه، لمس و دوربین", "آب‌خوردگی و اتصال کوتاه", "ابزار و باز کردن", "تصمیم‌گیری و روش کار"]
+SIMPLE_Q = [
+ (1, "باتری گوشی باد کرده یا داغ شده است. بهترین کار چیست؟", ["خاموش، قطع شارژ، دور از مواد قابل‌اشتعال و رفتن نزد تعمیرکار", "ادامه‌ی شارژ تا کامل پر شود", "سوراخ کردن تا باد آن خالی شود", "فشار دادن تا صاف شود"], 0),
+ (1, "چرا قبل از تعمیر باید پشتیبان گرفت؟", ["چون تعمیر ممکن است اطلاعات را پاک کند", "چون گوشی سریع‌تر می‌شود", "چون گارانتی بیشتر می‌شود", "لازم نیست"], 0),
+ (1, "تعمیر روی گوشی چه کسی درست است؟", ["هر گوشی که پیدا شد", "فقط گوشی خودت یا گوشی‌ای که صاحبش اجازه داده", "گوشی همسایه بدون پرسیدن", "گوشی قفل‌شده‌ی دیگران"], 1),
+ (1, "ESD یعنی چه؟", ["برق ساکن که می‌تواند قطعات را خراب کند", "نوعی باتری", "نام یک پورت شارژ", "یک برنامه‌ی تست"], 0),
+ (1, "کدام مورد در این کتاب آموزش داده نمی‌شود؟", ["تمیز کردن پورت", "باز کردن قفل حساب یا شبکه‌ی گوشی دیگران", "عوض کردن کابل", "پشتیبان‌گیری"], 1),
+ (2, "گوشی شارژ نمی‌شود. اولین کار ساده چیست؟", ["باز کردن برد", "امتحان کابل و آداپتور سالم دیگر", "لحیم کردن پورت", "ریست کارخانه بدون پشتیبان"], 1),
+ (2, "داخل پورت شارژ پرز جمع شده. چه می‌کنی؟", ["خاموش می‌کنی و آرام با ابزار غیرفلزی نازک پاک می‌کنی", "سوزن فلزی را با فشار داخلش می‌کنی", "آب می‌ریزی", "با شارژ زدن پرز می‌سوزد"], 0),
+ (2, "اگر با کابل و آداپتور دیگر شارژ شد، مشکل از کجا بود؟", ["از برد گوشی", "از کابل یا آداپتور قبلی", "از صفحه", "از دوربین"], 1),
+ (2, "باتری باد کرده یعنی:", ["خطرناک است؛ استفاده و شارژ را قطع کن", "باتری عالی است", "فقط ظاهر آن مهم نیست", "باید بیشتر شارژ شود"], 0),
+ (2, "داغ شدن زیاد هنگام شارژ ممکن است نشانه‌ی چه باشد؟", ["هیچ مشکلی", "مشکل باتری یا اتصال کوتاه", "پر بودن حافظه", "تازه بودن گوشی"], 1),
+ (3, "خط رنگی ثابت روی صفحه معمولاً نشانه‌ی چیست؟", ["خرابی خود صفحه‌نمایش", "کثیفی سیم‌کارت", "تنظیم زبان", "کم بودن حافظه"], 0),
+ (3, "دوربین فقط تصویر تار می‌دهد. اول چه می‌کنی؟", ["برد را عوض می‌کنی", "لنز را تمیز می‌کنی و ضربه یا رطوبت را بررسی می‌کنی", "گوشی را گرم می‌کنی", "باتری را درمی‌آوری"], 1),
+ (3, "فلت چیست؟", ["سیم تخت و نازکی که صفحه یا دوربین را به برد وصل می‌کند", "نوعی لحیم", "یک برنامه", "نوعی پیچ"], 0),
+ (3, "چرا فلت را با زور نباید کشید؟", ["چون ظریف است و پاره می‌شود؛ اول باید کانکتور را آزاد کرد", "چون سنگین است", "چون برق دارد", "اشکالی ندارد"], 0),
+ (3, "لکه‌ی رنگی بعد از ضربه معمولاً یعنی:", ["آسیب به پنل صفحه", "خرابی شارژر", "پر بودن حافظه", "کثیفی پورت"], 0),
+ (4, "چرا بعد از آب‌خوردگی نباید گوشی را شارژ کرد؟", ["آب و برق باعث اتصال کوتاه و خوردگی می‌شود", "چون باتری پر می‌شود", "چون شارژر خراب می‌شود", "اشکالی ندارد"], 0),
+ (4, "اتصال کوتاه یعنی:", ["مسیر کوتاه و غیرعادی برای عبور برق که جریان زیاد و گرما می‌سازد", "کابل کوتاه", "شارژ سریع", "حافظه‌ی کم"], 0),
+ (4, "گوشی در آب افتاد. اولین کار؟", ["روشن نگه داشتن برای تست", "خاموش کردن فوری و جدا کردن شارژر", "سشوار داغ", "شارژ کردن"], 1),
+ (4, "لکه‌ی سبز یا سفید روی برد معمولاً نشانه‌ی چیست؟", ["خوردگی (اکسید)", "لحیم عالی", "رنگ کارخانه", "برق ساکن"], 0),
+ (4, "بخشی از برد خیلی داغ است و جریان زیاد می‌کشد. محتمل‌ترین علت؟", ["اتصال کوتاه روی برد", "پر بودن حافظه", "اپراتور", "لنز کثیف"], 0),
+ (5, "قبل از باز کردن گوشی اول کدام را جدا می‌کنی؟", ["صفحه", "اتصال باتری به برد", "دوربین", "بلندگو"], 1),
+ (5, "ترتیب پیچ‌ها چرا مهم است؟", ["طول پیچ‌ها فرق دارد و پیچ اشتباه به برد آسیب می‌زند", "برای زیبایی", "مهم نیست", "برای سنگینی"], 0),
+ (5, "جعبه‌ی پیچ برای چیست؟", ["هر پیچ سر جای خودش بماند", "نگهداری شارژر", "نگهداری سیم‌کارت", "هیچ کاری"], 0),
+ (5, "مولتی‌متر ساده در تعمیر برای چیست؟", ["اندازه‌گیری برق و پیوستگی", "شارژ باتری", "لحیم کردن", "تمیز کردن"], 0),
+ (5, "ذره‌بین یا میکروسکوپ و نور خوب چه کمکی می‌کند؟", ["دیدن قطعه‌های ریز، ترک و خوردگی", "تندتر کردن گوشی", "شارژ سریع", "هیچ"], 0),
+ (6, "هزینه‌ی تعمیر نزدیک قیمت گوشی است. چه می‌کنی؟", ["تعویض گوشی را هم در نظر می‌گیری", "حتماً تعمیر می‌کنی", "بی‌فکر می‌خری", "گوشی را می‌اندازی"], 0),
+ (6, "برای مشکل شناخته‌شده‌ی یک مدل خاص چه می‌کنی؟", ["حدس می‌زنی", "نام مدل و علامت را جست‌وجو و راهنمای رسمی را بررسی می‌کنی", "هر قطعه را عوض می‌کنی", "صبر می‌کنی"], 1),
+ (6, "قانون «حدس نزن» یعنی:", ["یک‌یک امتحان کن و نتیجه را یادداشت کن", "هر چه به ذهن رسید عوض کن", "همه‌چیز را باز کن", "هیچ‌چیز را امتحان نکن"], 0),
+ (6, "اول کدام احتمال را امتحان می‌کنی؟", ["ساده‌ترین: شارژر، کابل، ری‌استارت، سیم‌کارت", "عوض کردن برد", "لحیم‌کاری", "ریست برد"], 0),
+ (6, "صاحب گوشی اجازه‌ی تعمیر نداده. چه می‌کنی؟", ["تعمیر نمی‌کنی", "پنهانی تعمیر می‌کنی", "اطلاعاتش را می‌خوانی", "باز می‌کنی تا ببینی"], 0),
+]
+
+
+def simple_pool():
+    out = []
+    for g, q, o, a in SIMPLE_Q:
+        out.append({"v": 9, "k": g, "ch": html.escape("کتاب ساده · " + SIMPLE_G[g - 1]), "q": html.escape(q),
+                    "o": [html.escape(x) for x in o], "a": a})
+    return out
+
+
+def simple_smart(v):
+    weak, fresh = [], []
+    if v in (0, 9):
+        for k in range(1, len(SIMPLE_G) + 1):
+            a = USER["quiz"].get(f"9:{k}")
+            if a and a[0] and a[1] / a[0] < 0.75:
+                weak.append((a[1] / a[0], 9, k))
+            elif not a:
+                fresh.append((9, k))
+    return weak, fresh
+
+
 def make_quiz(v, n, smart=False):
     pool = []
     for i, (vol, chs) in BOOK.items():
@@ -417,6 +475,10 @@ def make_quiz(v, n, smart=False):
             for x in tools.mcq_with_answers(bl):
                 if x["ans"] is not None:
                     pool.append({"v": i, "k": k, "ch": html.escape(t), "q": html.escape(x["q"]), "o": [html.escape(o) for o in x["opts"]], "a": x["ans"]})
+    if v in (0, 9):
+        pool += simple_pool()
+    if v == 9:
+        pool = [x for x in pool if x["v"] == 9]
     random.shuffle(pool)
     if smart:
         weak, fresh = smart_pool(v)
@@ -699,7 +761,7 @@ def norm(s):
 PIDX = {}
 try:
     with open(os.path.join(TMP, "pdf", "index.json"), encoding="utf8") as _f:
-        PIDX = {int(k): [norm(p) for p in v] for k, v in json.load(_f).items()}
+        PIDX = {(int(k) if k.isdigit() else k): [norm(p) for p in v] for k, v in json.load(_f).items()}
 except Exception:
     PIDX = {}
 
@@ -710,11 +772,13 @@ def psearch(q, limit=40):
     if len(qn) < 2:
         return out
     for i, pages in PIDX.items():
+        c = 0
         for n, t in enumerate(pages, 1):
             j = t.find(qn)
             if j >= 0:
                 out.append((i, n, t[max(0, j - 45): j + 95], j))
-                if len(out) >= limit * 3:
+                c += 1
+                if c >= 5:
                     break
     return out[:limit]
 
@@ -798,7 +862,9 @@ def me_page():
              ("📝", "یادداشت‌ها", f"{len(USER['notes']) + sum(1 for h in USER['hl'] if h.get('note'))} مورد", "/mine?t=notes"),
              ("📊", "آمار آزمون", f"{sum(a[0] for a in USER['quiz'].values())} پاسخ", "/stats"),
              ("🧮", "ماشین‌حساب‌های تعمیرکار", "اهم، تقسیم‌کننده، رنگ مقاومت، LED، RC…", "/calc"),
-             ("🛠️", "ابزارها (شبیه‌ساز)", "مولتی‌متر، هویه، هیتر، سپراتور، منبع تغذیه", "/tools"),
+             ("🛠️", "ابزارها (شبیه‌ساز)", "۹ ابزار تعاملی", "/tools"),
+             ("🩺", "عیب‌یاب قدم‌به‌قدم", "از علامت تا علت", "/diag"),
+             ("🎮", "تمرین کامل تعمیر", "پرونده‌های تمرینی با امتیاز", "/practice"),
              ("🔧", "دفتر تعمیرات", f"{len(USER['log'])} پرونده", "/log")]
     body = "<h1 class='gt'>بخش من</h1><p class='mut'>همه‌چیز فقط روی گوشی خودتان ذخیره می‌شود.</p><div class='grid'>"
     for ic, t, s, h in cards:
@@ -875,17 +941,22 @@ def stats_page():
         pc = round(100 * c / a) if a else 0
         body += (f"<div class='bar2'><span>جلد {i}: {e(v['title'])}</span><div><i style='width:{pc}%'></i></div>"
                  f"<small>{pc}٪ ({c}/{a})</small></div>")
+    a9 = sum(x[0] for kk, x in q.items() if kk.startswith("9:"))
+    c9 = sum(x[1] for kk, x in q.items() if kk.startswith("9:"))
+    if a9:
+        pc9 = round(100 * c9 / a9)
+        body += (f"<div class='bar2'><span>📗 کتاب ساده</span><div><i style='width:{pc9}%'></i></div><small>{pc9}٪ ({c9}/{a9})</small></div>")
     weak = []
     for kk, (a, c) in q.items():
         try:
             v, k = map(int, kk.split(":"))
-            weak.append((c / a, a, v, k, BOOK[v][1][k - 1][0]))
+            weak.append((c / a, a, v, k, SIMPLE_G[k - 1] if v == 9 else BOOK[v][1][k - 1][0]))
         except Exception:
             pass
     weak.sort()
     body += "<div class='sec'>ضعیف‌ترین فصل‌ها</div><div class='grid'>"
     for r, a, v, k, t in weak[:8]:
-        body += (f"<a class='card' href='/v/{v}/{k}'><span class='tx'><b>{e(t)}</b><small>جلد {v} · دقت {round(r * 100)}٪ از {a} پاسخ</small></span></a>")
+        body += (f"<a class='card' href='{'/pdf/s' if v == 9 else f'/v/{v}/{k}'}'><span class='tx'><b>{e(t)}</b><small>{'کتاب ساده' if v == 9 else f'جلد {v}'} · دقت {round(r * 100)}٪ از {a} پاسخ</small></span></a>")
     body += ("</div><div class='nav'><a href='/quiz?v=0&n=10&smart=1'>🎯 آزمون هوشمند از ضعیف‌ها</a></div><div class='sec'>آخرین آزمون‌ها</div>")
     for h in reversed(USER["hist"][-8:]):
         body += f"<p class='mut' style='margin:2px 0'>{e(h['ts'])} — {h['ok']} از {h['n']}</p>"
@@ -1293,11 +1364,182 @@ upd();draw();})();</script>""")
     return _tools_page("منبع تغذیه", body)
 
 
+# ───────────── ابزارهای تازه: اولتراسونیک، پری‌هیتر، میکروسکوپ، ESD ─────────────
+def tool_ultrasonic():
+    bub = "".join(f"<circle class='bb' cx='{40 + i * 23}' cy='{150 + (i * 37) % 40}' r='{2 + i % 3}' fill='#bfe9ff' style='animation-delay:{(i % 7) * .3}s'/>" for i in range(14))
+    svg = ("<svg viewBox='0 0 420 260'><style>.bb{opacity:0}.run .bb{animation:rise 1.6s infinite}@keyframes rise{0%{transform:translateY(0);opacity:.9}100%{transform:translateY(-70px);opacity:0}}</style>"
+           "<g id='tk'><rect x='30' y='70' width='360' height='150' rx='14' fill='#2b3744' stroke='#0b0f14' stroke-width='3'/>"
+           "<rect x='44' y='96' width='332' height='110' rx='8' fill='#0e4f66' opacity='.85'/>" + bub +
+           "<rect x='150' y='150' width='120' height='26' rx='4' fill='#14532d' stroke='#0b0f14'/>"
+           "<circle id='crr' cx='170' cy='163' r='8' fill='#9ae6b4' opacity='.9'/><circle id='cr2' cx='215' cy='160' r='6' fill='#9ae6b4' opacity='.9'/><circle id='cr3' cx='250' cy='166' r='7' fill='#9ae6b4' opacity='.9'/></g>"
+           "<rect x='50' y='30' width='160' height='34' rx='8' fill='#050a08'/><text id='tm' x='200' y='56' font-size='24' text-anchor='end' fill='#22e6b0' class='lcd'>00:00</text>"
+           "<text id='tp' x='380' y='56' font-size='20' text-anchor='end' fill='#ffb020' class='lcd'>--°C</text></svg>")
+    body = ("<h1 class='gt'>🫧 دستگاه شست‌وشوی اولتراسونیک</h1><p class='mut'>برای پاک کردن خوردگی و نم بعد از آب‌خوردگی. شرایط را تنظیم کن و ببین چه می‌شود.</p>"
+            "<div class='dev wide' id='dv'>" + svg + "</div>" + DISC +
+            "<div class='ctl'><label>مایع<select id='lq'><option value='w'>آب مقطر</option><option value='i'>الکل ایزوپروپیل (IPA)</option><option value='c'>مایع مخصوص برد</option></select></label>"
+            "<label>روش<select id='md'><option value='d'>برد مستقیم در مخزن</option><option value='b'>ظرف یا کیسه‌ی جدا داخل آب مخزن (غیرمستقیم)</option></select></label>"
+            "<label>وضع برد<select id='cs'><option value='1'>خوردگی کم</option><option value='2' selected>خوردگی متوسط</option><option value='3'>خوردگی شدید</option></select></label>"
+            "<label>زمان: <b id='tv'>4</b> دقیقه<input id='t' type='range' min='1' max='15' value='4'></label>"
+            "<label>دما: <b id='dv2'>35</b> °C<input id='d' type='range' min='20' max='70' step='5' value='35'></label></div>"
+            "<div class='tg2'><button id='bt' class='on'>🔋 باتری و قطعات پلاستیکی جدا شد</button></div>"
+            "<button class='act' id='go'>شروع شست‌وشو</button><div class='res' id='rs'>تنظیم کن و «شروع» را بزن.</div>" +
+            _lesson("حمام اولتراسونیک با موج‌های صوتی حباب‌های ریز می‌سازد که خوردگی و کثیفی را از سطح و زیر قطعه‌ها جدا می‌کنند. بعد از آب‌خوردگی برد را پیش از تعمیر با آن تمیز می‌کنند.",
+                    [("مخزن و مایع", "مایع باید با نوع کثیفی بخواند؛ آب مقطر، IPA یا مایع مخصوص برد."), ("تایمر و گرمکن", "زمان کوتاه و دمای ملایم بهتر از طولانی و داغ است."), ("روش غیرمستقیم", "ماده‌ی قابل‌اشتعال مثل IPA را در ظرف جدا می‌گذارند تا مستقیم در مخزن گرم‌شونده نباشد.")],
+                    ["باتری، سیم‌کارت، فلت‌ها و قطعات پلاستیکی/چسب‌دار را جدا کن.", "برد را در سبد یا ظرف مناسب بگذار؛ مایع مناسب را انتخاب کن.", "زمان را کوتاه (چند دقیقه) و دما را ملایم بگذار.", "پس از شست‌وشو با IPA و هوای ملایم کامل خشک کن؛ رطوبت باقی‌مانده دوباره خوردگی می‌سازد.", "قبل از روشن کردن با ذره‌بین بررسی کن."],
+                    ["شست‌وشوی برد با باتری وصل.", "ریختن IPA مستقیم در مخزن گرم‌شونده.", "زمان خیلی طولانی یا دمای بالا.", "ناقص خشک کردن.", "قطعاتی مثل کریستال یا میکروفون ممکن است از لرزش آسیب ببینند (نیازمند تأیید برای هر مدل)."],
+                    "باتری لیتیومی هرگز در مخزن گذاشته نشود. IPA قابل‌اشتعال است و بخارش خطر دارد؛ در محیط هواکش‌دار و دور از جرقه کار کن.") +
+            _quiz([["قبل از شست‌وشو اول چه کار می‌کنی؟", ["باتری و قطعات حساس را جدا می‌کنی", "برد را با باتری می‌اندازی", "فقط دما را زیاد می‌کنی"], 0],
+                   ["چرا IPA را غیرمستقیم استفاده می‌کنند؟", ["چون قابل‌اشتعال است و مخزن گرم می‌شود", "چون ارزان‌تر است", "چون بی‌اثر است"], 0],
+                   ["بعد از شست‌وشو چه می‌کنی؟", ["کامل خشک می‌کنی", "فوراً شارژ می‌کنی", "روشن می‌کنی تا خودش خشک شود"], 0]]) +
+            "<script>(function(){function $(i){return document.getElementById(i)}var bat=true;var tiv=null;"
+            r"""
+function u(){$('tv').textContent=$('t').value;$('dv2').textContent=$('d').value;$('tm').textContent=('0'+$('t').value).slice(-2)+':00';$('tp').textContent=$('d').value+'°C'}
+$('t').oninput=u;$('d').oninput=u;
+$('bt').onclick=function(){bat=!bat;this.classList.toggle('on',bat);this.textContent=bat?'🔋 باتری و قطعات پلاستیکی جدا شد':'🔋 باتری یا قطعات پلاستیکی روی برد مانده'};
+$('go').onclick=function(){var L=$('lq').value,M=$('md').value,C=+$('cs').value,T=+$('t').value,D=+$('d').value,r=$('rs'),w=[],bad=0;
+ $('dv').classList.add('run');setTimeout(function(){$('dv').classList.remove('run')},2500);
+ if(!bat){bad=3;w.push('باتری یا قطعات پلاستیکی روی برد مانده بود: خطر اتصال کوتاه، آتش یا آسیب قطعه')}
+ if(L=='i'&&M=='d'){bad=Math.max(bad,3);w.push('IPA مستقیم در مخزن گرم‌شونده خطر آتش دارد؛ از روش غیرمستقیم استفاده کن')}
+ if(D>50){bad=Math.max(bad,2);w.push('دما زیاد بود')}
+ if(T>8){bad=Math.max(bad,2);w.push('زمان طولانی بود؛ قطعه‌های حساس ممکن است آسیب ببینند')}
+ var power=(L=='c'?1.3:(L=='i'?1.1:0.8))*Math.min(T,8)/4*(M=='b'?0.8:1)*(D>=35?1:0.7);
+ var left=Math.max(0,C-power*1.4);var pct=Math.round(100*left/3);
+ ['crr','cr2','cr3'].forEach(function(i,k){$(i).setAttribute('opacity',Math.min(.9,left/3+(k==1?0:.05)))});
+ if(bad>=3){r.className='res bad';r.textContent='⛔ خطرناک: '+w.join('؛ ')+'.';return}
+ if(bad==2){r.className='res bad';r.textContent='⚠ ریسک: '+w.join('؛ ')+'. خوردگی باقی‌مانده حدود '+pct+'٪.';return}
+ if(left<=0.2){r.className='res ok';r.textContent='✅ برد تمیز شد (خوردگی تقریباً صفر). حالا کامل خشک کن و با ذره‌بین ببین.'}
+ else{r.className='res';r.textContent='بخشی تمیز شد؛ خوردگی باقی‌مانده حدود '+pct+'٪. مایع مخصوص یا نوبت دوم کوتاه کمک می‌کند.'}};
+u();})();</script>""")
+    return _tools_page("اولتراسونیک", body)
+
+
+def tool_preheater():
+    svg = ("<svg viewBox='0 0 420 250'><rect x='30' y='150' width='360' height='60' rx='10' fill='#2b3744' stroke='#0b0f14' stroke-width='3'/>"
+           "<rect id='pl' x='50' y='140' width='320' height='16' rx='4' fill='#6b7280'/>"
+           "<g id='bd'><rect x='90' y='112' width='240' height='24' rx='3' fill='#14532d' stroke='#0b0f14'/><rect x='150' y='100' width='36' height='12' fill='#111'/><rect x='220' y='102' width='30' height='10' fill='#111'/></g>"
+           "<rect x='50' y='20' width='170' height='40' rx='8' fill='#050a08'/><text id='bt2' x='205' y='50' font-size='26' text-anchor='end' fill='#ff7a1a' class='lcd'>25°C</text>"
+           "<text x='60' y='34' font-size='11' fill='#94a3b8'>دمای برد</text>"
+           "<rect x='250' y='20' width='140' height='40' rx='8' fill='#050a08'/><text id='ptx' x='380' y='50' font-size='22' text-anchor='end' fill='#ffb020' class='lcd'>120°C</text></svg>")
+    body = ("<h1 class='gt'>♨️ پری‌هیتر (گرم‌کننده‌ی زیر برد)</h1><p class='mut'>برد را از پایین گرم می‌کند تا هیتر کمتر فشار بیاورد و برد کج نشود.</p>"
+            "<div class='dev wide'>" + svg + "</div>" + DISC +
+            "<div class='ctl'><label>دمای پری‌هیتر: <b id='pv'>120</b> °C<input id='p' type='range' min='50' max='250' step='10' value='120'></label>"
+            "<label>مدت گرم شدن: <b id='tv'>3</b> دقیقه<input id='t' type='range' min='0' max='10' value='3'></label>"
+            "<label>دمای هیتر بالا: <b id='hv'>350</b> °C<input id='h' type='range' min='250' max='450' step='10' value='350'></label></div>"
+            "<div class='tg2'><button id='bt' class='on'>🔋 باتری و قطعات حساس جدا شد</button></div>"
+            "<button class='act' id='go'>گرم کن و قطعه را بردار</button><div class='res' id='rs'>تنظیم کن و دکمه را بزن.</div>" +
+            _lesson("پری‌هیتر از زیر برد را گرم می‌کند. وقتی هیتر از بالا گرم می‌کند، اختلاف دمای کم باعث می‌شود قطعه راحت‌تر جدا شود و برد کمتر کج یا ترک بخورد.",
+                    [("صفحه‌ی گرم‌کننده", "گرمای یکنواخت به زیر برد می‌دهد."), ("کنترل دما", "دمای ملایم و ثابت؛ تنظیم دقیق از راهنمای همان دستگاه."), ("پایه یا گیره", "برد را ثابت و صاف نگه می‌دارد.")],
+                    ["باتری، صفحه و قطعات پلاستیکی/حساس را جدا کن.", "برد را صاف و ثابت روی صفحه بگذار.", "دمای ملایم و زمان کافی بده تا گرما یکنواخت شود.", "هیتر بالا را با دمای معقول و حرکت ملایم بگیر.", "بعد از کار اجازه بده آرام سرد شود؛ ناگهان سرد نکن."],
+                    ["دمای خیلی بالا: کانکتور پلاستیکی یا چسب‌ها آسیب می‌بینند.", "گرم نکردن کافی: برد کج و قطعه سخت جدا می‌شود.", "باتری یا صفحه روی برد مانده.", "سرد کردن ناگهانی."],
+                    "صفحه و برد داغ است و می‌سوزاند. باتری لیتیومی را همیشه جدا کن. در محیط هواکش‌دار کار کن.") +
+            _quiz([["پری‌هیتر برای چیست؟", ["گرم کردن یکنواخت برد از پایین تا اختلاف دما کم شود", "شارژ باتری", "تمیز کردن برد"], 0],
+                   ["دمای خیلی بالا چه خطری دارد؟", ["آسیب به کانکتور و قطعات پلاستیکی", "هیچ", "بهتر شدن لحیم"], 0],
+                   ["بعد از کار چه می‌کنی؟", ["اجازه می‌دهی آرام سرد شود", "فوراً آب می‌ریزی", "فوراً شارژ می‌کنی"], 0]]) +
+            "<script>(function(){function $(i){return document.getElementById(i)}var bat=true;"
+            r"""
+function u(){$('pv').textContent=$('p').value;$('tv').textContent=$('t').value;$('hv').textContent=$('h').value;$('ptx').textContent=$('p').value+'°C';
+ var T=+$('t').value,P=+$('p').value;var bt=Math.round(25+(P-25)*(1-Math.exp(-T/3)));$('bt2').textContent=bt+'°C';$('pl').setAttribute('fill','hsl('+(30-(P-50)/200*30)+',80%,'+(35+(P-50)/200*20)+'%)');return bt}
+['p','t','h'].forEach(function(i){$(i).oninput=u});
+$('bt').onclick=function(){bat=!bat;this.classList.toggle('on',bat);this.textContent=bat?'🔋 باتری و قطعات حساس جدا شد':'🔋 باتری یا قطعه‌ی حساس روی برد مانده'};
+$('go').onclick=function(){var bt=u(),H=+$('h').value,P=+$('p').value,r=$('rs');var g=H-bt;
+ if(!bat){r.className='res bad';r.textContent='⛔ باتری یا قطعه‌ی حساس روی برد مانده؛ خطر آتش یا آسیب. اول جدا کن.';return}
+ if(P>180||bt>180){r.className='res bad';r.textContent='⚠ دما زیاد است ('+bt+'°C)؛ کانکتور پلاستیکی و چسب‌ها آسیب می‌بینند.';return}
+ if(H>420){r.className='res bad';r.textContent='⚠ دمای هیتر زیاد است؛ قطعه‌ی کناری و پد ممکن است بسوزد.';return}
+ if(g>280){r.className='res bad';r.textContent='⚠ اختلاف دمای برد و هیتر خیلی زیاد است ('+g+'°C)؛ برد کج می‌شود و قطعه سخت جدا می‌شود. پری‌هیت را بیشتر کن.';return}
+ if(bt<80){r.className='res';r.textContent='برد کم گرم شده ('+bt+'°C). زمان یا دمای پری‌هیت را بیشتر کن.';return}
+ r.className='res ok';r.textContent='✅ قطعه راحت جدا شد. دمای برد '+bt+'°C، اختلاف با هیتر '+g+'°C (برد کج نشد).'};
+u();})();</script>""")
+    return _tools_page("پری‌هیتر", body)
+
+
+def tool_microscope():
+    defs = [(120, 90, 'cold', 3, "لحیم سرد (گوله‌ای و مات)"), (305, 70, 'bridge', 4, "اتصال بین دو پایه (پل لحیم)"), (210, 190, 'corr', 2, "خوردگی سبز/سفید"),
+            (60, 190, 'burn', 2, "قطعه‌ی سوخته"), (340, 190, 'crack', 5, "ترک مسیر یا پد بلند شده")]
+    parts = ("<rect x='0' y='0' width='400' height='260' fill='#14532d'/>"
+             "<path d='M0 130H400M200 0V260M20 50H380M20 210H380' stroke='#1f8f4f' stroke-width='3' fill='none'/>"
+             "<rect x='90' y='70' width='60' height='40' rx='3' fill='#111'/><rect x='280' y='50' width='50' height='40' rx='3' fill='#111'/>"
+             "<rect x='180' y='170' width='60' height='36' rx='3' fill='#111'/><rect x='40' y='170' width='40' height='30' rx='2' fill='#374151'/>"
+             "<rect x='320' y='170' width='40' height='30' rx='2' fill='#374151'/>")
+    g = ""
+    for i, (x, y, k, sc, nm) in enumerate(defs):
+        sh = {"cold": f"<circle cx='{x}' cy='{y}' r='7' fill='#6b7280' stroke='#374151'/>", "bridge": f"<rect x='{x - 8}' y='{y - 3}' width='16' height='6' rx='3' fill='#d1d5db'/>",
+              "corr": f"<circle cx='{x}' cy='{y}' r='11' fill='#86efac' opacity='.8'/><circle cx='{x + 8}' cy='{y - 5}' r='6' fill='#fef9c3' opacity='.8'/>",
+              "burn": f"<rect x='{x - 10}' y='{y - 8}' width='20' height='16' fill='#1c1917'/><circle cx='{x}' cy='{y}' r='3' fill='#ef4444'/>",
+              "crack": f"<path d='M{x - 12} {y} l8 -5 l6 8 l8 -6' stroke='#fbbf24' stroke-width='2' fill='none'/>"}[k]
+        g += f"<g class='df' data-i='{i}' data-s='{sc}' data-n='{nm}' style='cursor:pointer;display:none'><circle cx='{x}' cy='{y}' r='18' fill='transparent'/>{sh}</g>"
+    body = ("<h1 class='gt'>🔬 میکروسکوپ و ذره‌بین</h1><p class='mut'>بزرگ‌نمایی و نور را تنظیم کن و عیب‌های پنهان روی برد را پیدا کن. روی هر عیب ضربه بزن.</p>"
+            "<div class='dev wide'><svg id='sv' viewBox='0 0 400 260' style='background:#000;border-radius:12px'>" + parts + g +
+            "<rect id='dk' x='0' y='0' width='400' height='260' fill='#000' opacity='0' pointer-events='none'/></svg></div>" + DISC +
+            "<div class='ctl'><label>بزرگ‌نمایی: <b id='mv'>5</b>×<input id='m' type='range' min='5' max='40' step='5' value='5'></label>"
+            "<label>جابه‌جایی افقی<input id='px' type='range' min='0' max='100' value='50'></label><label>جابه‌جایی عمودی<input id='py' type='range' min='0' max='100' value='50'></label></div>"
+            "<div class='tg2'><button id='lt' class='on'>💡 نور حلقوی روشن</button></div>"
+            "<div class='res' id='rs'>پیدا شده: <b id='fc'>0</b> از ۵. بعضی عیب‌ها فقط با بزرگ‌نمایی بیشتر دیده می‌شوند.</div><ul class='ms' id='ls'></ul>" +
+            _lesson("میکروسکوپ یا ذره‌بین دیجیتال عیب‌های ریز مثل لحیم سرد، ترک مسیر و خوردگی را قابل‌دیدن می‌کند. بدون آن بسیاری از عیب‌ها دیده نمی‌شوند.",
+                    [("بزرگ‌نمایی", "هرچه بیشتر، میدان دید کوچک‌تر می‌شود؛ ابتدا کم، بعد بیشتر."), ("نور", "نور کافی و بدون سایه برای دیدن براقی لحیم و رنگ لکه ضروری است."), ("پایه و فوکوس", "ثابت نگه داشتن و فوکوس درست.")],
+                    ["اول با بزرگ‌نمایی کم تمام برد را مرور کن.", "نور را روشن کن و زاویه را عوض کن تا بازتاب و سایه ببینی.", "نقطه‌ی مشکوک را بزرگ‌تر کن و دقیق ببین.", "عیب را یادداشت کن و بعد با مولتی‌متر تأیید کن.", "بعد از تعمیر دوباره بازبینی کن."],
+                    ["بزرگ‌نمایی زیاد از اول و گم شدن در برد.", "نور ضعیف.", "حدس زدن بدون تأیید با ابزار."],
+                    "هنگام کار با میکروسکوپ و هویه هم‌زمان، دست‌ها را از نوک داغ دور نگه دار. باتری را جدا کن.") +
+            _quiz([["چرا اول با بزرگ‌نمایی کم شروع می‌کنی؟", ["تا کل برد را مرور کنی و جایی را گم نکنی", "چون ارزان‌تر است", "فرقی ندارد"], 0],
+                   ["لحیم سرد معمولاً چه شکلی دارد؟", ["گوله‌ای و مات", "براق و مخروطی", "آبی"], 0],
+                   ["بعد از دیدن عیب چه می‌کنی؟", ["با ابزار مثل مولتی‌متر تأیید می‌کنی", "بی‌تست قطعه را می‌کنی", "رها می‌کنی"], 0]]) +
+            "<script>(function(){function $(i){return document.getElementById(i)}var light=true,found={};var D=document.querySelectorAll('.df');"
+            r"""
+function u(){var m=+$('m').value;$('mv').textContent=m;var s=m/5,w=400/s,h=260/s;var x=(400-w)*(+$('px').value)/100,y=(260-h)*(+$('py').value)/100;
+ $('sv').setAttribute('viewBox',x+' '+y+' '+w+' '+h);$('dk').setAttribute('opacity',light?0:.65);
+ D.forEach(function(d){var sc=+d.dataset.s;d.style.display=(s>=sc||found[d.dataset.i])?'':'none'})}
+['m','px','py'].forEach(function(i){$(i).oninput=u});
+$('lt').onclick=function(){light=!light;this.classList.toggle('on',light);this.textContent=light?'💡 نور حلقوی روشن':'💡 نور خاموش (تاریک)';u()};
+D.forEach(function(d){d.onclick=function(){if(!light)return;var i=d.dataset.i;if(found[i])return;found[i]=1;var n=Object.keys(found).length;$('fc').textContent=n;
+ var li=document.createElement('li');li.className='done';li.textContent=d.dataset.n;$('ls').appendChild(li);if(n==5){$('rs').className='res ok'}}});
+u();})();</script>""")
+    return _tools_page("میکروسکوپ", body)
+
+
+def tool_esd():
+    body = ("<h1 class='gt'>⚡ ایمنی ESD (برق ساکن)</h1><p class='mut'>برق ساکن بدن می‌تواند قطعات را بی‌صدا خراب کند. شرایط میز کار را بساز و ولتاژ بدن را ببین.</p>"
+            "<div class='dev'><svg viewBox='0 0 420 180'><rect x='20' y='120' width='380' height='40' rx='10' fill='#2b3744'/><rect id='mt' x='60' y='112' width='300' height='10' rx='3' fill='#374151'/>"
+            "<circle cx='90' cy='70' r='22' fill='#e5c9a8'/><rect x='72' y='92' width='36' height='46' rx='8' fill='#475569'/>"
+            "<path id='wr' d='M108 110 Q150 140 200 118' stroke='#ef4444' stroke-width='3' fill='none' opacity='0'/><rect x='200' y='110' width='24' height='14' fill='#9ca3af'/>"
+            "<rect x='260' y='90' width='110' height='20' rx='3' fill='#14532d'/><rect x='290' y='80' width='26' height='10' fill='#111'/>"
+            "<rect x='20' y='14' width='380' height='30' rx='8' fill='#050a08'/><text id='vt' x='390' y='36' font-size='22' text-anchor='end' fill='#ffb020' class='lcd'>0 V</text><text x='30' y='34' font-size='12' fill='#94a3b8'>ولتاژ بدن (نمونه)</text></svg></div>" + DISC +
+            "<div class='ctl'><label>رطوبت هوا: <b id='hv'>30</b>٪<input id='h' type='range' min='10' max='80' value='30'></label>"
+            "<label>لباس<select id='cl'><option value='1'>نخی</option><option value='2'>پلی‌استر/مصنوعی</option><option value='3'>پشمی</option></select></label>"
+            "<label>کف اتاق<select id='fl'><option value='1'>کاشی/سرامیک</option><option value='2'>موکت</option></select></label></div>"
+            "<div class='tg2'><button id='mt2'>🟩 تشک ضدبرق ساکن</button><button id='ws'>⌚ بند مچی</button><button id='gr'>⏚ زمین وصل است</button></div>"
+            "<button class='act' id='go'>برد را لمس کن</button><div class='res' id='rs'>تنظیم کن و «لمس» را بزن.</div>" +
+            _lesson("برق ساکن وقتی ساخته می‌شود که دو جسم مالش بخورند. بدن می‌تواند هزاران ولت شارژ شود و هنگام لمس برد، ناگهان تخلیه شود. بسیاری از آسیب‌ها دیده نمی‌شوند ولی عمر قطعه را کم می‌کنند.",
+                    [("بند مچی", "بدن را از راه مقاومت ایمن به زمین وصل می‌کند."), ("تشک ضدبرق ساکن", "سطح کار را به زمین وصل می‌کند."), ("رطوبت", "هوای خشک برق ساکن بیشتری می‌سازد.")],
+                    ["بند مچی را ببند و به زمین مشترک وصل کن.", "برد و قطعه‌ها را روی تشک بگذار.", "رطوبت میز کار را متعادل نگه دار.", "قطعه‌ی حساس را در کیسه‌ی ضدبرق ساکن نگه دار.", "لباس مصنوعی و کف موکتی را در نظر بگیر."],
+                    ["بستن بند مچی ولی بدون اتصال به زمین.", "لمس مستقیم پایه‌ی قطعه.", "کار در هوای بسیار خشک بدون محافظ."],
+                    "بند مچی استاندارد مقاومت داخلی دارد؛ هرگز مستقیم به برق شهر وصل نکن. بند مچی را روی دستگاه روشن و دارای ولتاژ بالا استفاده نکن.") +
+            _quiz([["بند مچی فقط وقتی کار می‌کند که:", ["به زمین وصل باشد", "فقط روی مچ باشد", "رنگی باشد"], 0],
+                   ["رطوبت کم چه می‌کند؟", ["برق ساکن را بیشتر می‌کند", "آن را صفر می‌کند", "فرقی ندارد"], 0],
+                   ["قطعه‌ی حساس را کجا نگه می‌داری؟", ["کیسه‌ی ضدبرق ساکن", "جیب لباس مصنوعی", "روی موکت"], 0]]) +
+            "<script>(function(){function $(i){return document.getElementById(i)}var A={mt2:0,ws:0,gr:0};"
+            r"""
+function calc(){var H=+$('h').value,C=+$('cl').value,F=+$('fl').value;var base=(100-H)/70*6000*(C==2?1.5:(C==3?1.3:1))*(F==2?1.6:1);base=Math.max(150,base);
+ var leak=A.ws&&A.gr?0.01:(A.mt2&&A.gr?0.08:1);return Math.round(base*leak)}
+function u(){$('hv').textContent=$('h').value;$('vt').textContent=calc()+' V';$('mt').setAttribute('fill',A.mt2?'#22c55e':'#374151');$('wr').setAttribute('opacity',A.ws?1:0)}
+['h','cl','fl'].forEach(function(i){$(i).onchange=u;$(i).oninput=u});
+[['mt2','🟩 تشک ضدبرق ساکن'],['ws','⌚ بند مچی'],['gr','⏚ زمین وصل است']].forEach(function(a){$(a[0]).onclick=function(){A[a[0]]=A[a[0]]?0:1;this.classList.toggle('on',!!A[a[0]]);u()}});
+$('go').onclick=function(){var v=calc(),r=$('rs');
+ if(A.ws&&!A.gr){r.className='res bad';r.textContent='⚠ بند مچی را بستی ولی زمین وصل نیست؛ بی‌اثر است. ولتاژ بدن '+v+' V.';return}
+ if(v>=3000){r.className='res bad';r.textContent='⛔ تخلیه‌ی شدید ('+v+' V): ممکن است حس هم بکنی و قطعه حتماً آسیب ببیند.'}
+ else if(v>=100){r.className='res bad';r.textContent='⚠ ولتاژ '+v+' V؛ حس نمی‌کنی ولی قطعه‌ی حساس ممکن است بی‌صدا آسیب ببیند (نیازمند تأیید برای هر قطعه).'}
+ else{r.className='res ok';r.textContent='✅ ولتاژ بدن کم ('+v+' V)؛ برای کار روی برد مناسب است.'}};
+u();})();</script>""")
+    return _tools_page("ایمنی ESD", body)
+
+
 TOOLS = [("multimeter", "🔌", "مولتی‌متر", "ولتاژ، مقاومت، پیوستگی و دیود؛ با برد تمرینی و ماموریت", tool_multimeter),
          ("psu", "⚡", "منبع تغذیه‌ی رومیزی", "جریان بوت، حد جریان، CV/CC و الگوی عیب", tool_psu),
          ("iron", "🔥", "هویه", "دما، زمان، فلکس و لحیم سرد/سوخته", tool_iron),
          ("hotair", "🌬️", "هیتر", "دما، باد، فاصله و پری‌هیت", tool_hotair),
-         ("separator", "🧲", "سپراتور", "دمای پلیت، مکش و جدا کردن شیشه", tool_separator)]
+         ("separator", "🧲", "سپراتور", "دمای پلیت، مکش و جدا کردن شیشه", tool_separator),
+         ("ultrasonic", "🫧", "اولتراسونیک", "شست‌وشوی برد؛ مایع، زمان و ایمنی", tool_ultrasonic),
+         ("preheater", "♨️", "پری‌هیتر", "گرم کردن یکنواخت برد و جلوگیری از کج شدن", tool_preheater),
+         ("microscope", "🔬", "میکروسکوپ", "پیدا کردن ۵ عیب پنهان روی برد", tool_microscope),
+         ("esd", "⚡", "ایمنی ESD", "برق ساکن، بند مچی و تشک", tool_esd)]
 
 def tools_index():
     body = ("<h1 class='gt'>🛠️ ابزارها</h1><p class='mut'>شبیه‌ساز تعاملی ابزارهای تعمیر؛ با دکمه و صفحه‌ی نمایش شبیه دستگاه واقعی. تمرین کن، اشتباه کن و ببین چه می‌شود؛ بدون خطر برای گوشی.</p><div class='grid'>")
@@ -1310,6 +1552,207 @@ def tool_page(k):
     for kk, _i, _t, _s, f in TOOLS:
         if kk == k: return f()
     return page("یافت نشد", "<p>ابزار پیدا نشد.</p>", "me")
+
+
+# ───────────── عیب‌یاب قدم‌به‌قدم ─────────────
+DIAG_SYMS = [("s1", "🔌", "شارژ نمی‌شود"), ("s2", "⏻", "روشن نمی‌شود"), ("s3", "📱", "صفحه‌نمایش یا لمس"), ("s4", "🔋", "باتری زود خالی می‌شود"),
+             ("s5", "🌡️", "داغ می‌کند"), ("s6", "🔁", "ری‌استارت یا بوت‌لوپ"), ("s7", "💧", "آب‌خوردگی"), ("s8", "🔊", "صدا (بلندگو/میکروفون)"),
+             ("s9", "📷", "دوربین"), ("s10", "📶", "آنتن و سیم‌کارت")]
+# گره: [پرسش، اگر بله، اگر نه]؛ «R:» یعنی نتیجه
+DIAG_N = {
+ "s1": ["با کابل و آداپتور سالم دیگر هم شارژ نمی‌شود؟", "s1b", "R:cable"],
+ "s1b": ["داخل پورت شارژ پرز یا کثیفی هست، یا کابل شل می‌نشیند؟", "R:port", "s1c"],
+ "s1c": ["با وصل شارژر، آیکون شارژ یا لرزش دیده می‌شود (ولی درصد بالا نمی‌رود یا خیلی کند است)؟", "R:slow", "s1e"],
+ "s1e": ["گوشی ضربه خورده یا خیس شده؟", "R:chg_hw", "s1f"],
+ "s1f": ["باتری باد کرده یا داغ است؟", "R:swollen", "R:chg_hw2"],
+ "s2": ["بعد از چند دقیقه شارژ با شارژر سالم، باز هم روشن نمی‌شود؟", "s2b", "R:deep"],
+ "s2b": ["هنگام وصل شارژ، چراغ، لرزش یا لوگو دیده می‌شود؟", "s2c", "s2d"],
+ "s2c": ["لوگو می‌آید ولی دوباره خاموش می‌شود یا گیر می‌کند؟", "R:bootloop", "R:blackscreen"],
+ "s2d": ["گوشی ضربه یا آب دیده؟", "R:dead_hw", "s2e"],
+ "s2e": ["باتری باد کرده؟", "R:swollen", "R:dead_unknown"],
+ "s3": ["گوشی روشن است (لرزش/صدا می‌دهد) ولی صفحه کاملاً سیاه است؟", "s3b", "s3c"],
+ "s3b": ["با نور چراغ قوه‌ی مایل روی صفحه، تصویر کمرنگی دیده می‌شود؟", "R:backlight", "R:display_dead"],
+ "s3c": ["خط رنگی، لکه یا بخشی از صفحه خراب است؟", "R:panel", "s3e"],
+ "s3e": ["لمس درست کار نمی‌کند (خودبه‌خود لمس می‌کند یا بخشی جواب نمی‌دهد)؟", "s3f", "R:screen_other"],
+ "s3f": ["دست یا صفحه مرطوب/کثیف است یا محافظ صفحه ضخیم و کج چسبیده؟", "R:touch_simple", "R:touch_hw"],
+ "s4": ["باتری بیش از حدود دو سال کار کرده یا بارها شارژ شده؟", "R:bat_old", "s4b"],
+ "s4b": ["در حالت آماده‌باش هم گوشی گرم می‌شود یا درصد سریع می‌افتد؟", "s4c", "R:apps"],
+ "s4c": ["بعد از ری‌استارت و بستن برنامه‌ها یا ریست نرم‌افزار درست می‌شود؟", "R:apps", "R:drain_hw"],
+ "s5": ["فقط هنگام بازی، شارژ سریع یا زیر آفتاب داغ می‌شود؟", "R:heat_load", "s5b"],
+ "s5b": ["در حالت آماده‌باش هم قسمتی از پشت گوشی داغ است؟", "s5c", "R:heat_app"],
+ "s5c": ["باتری باد کرده؟", "R:swollen", "R:heat_short"],
+ "s6": ["بعد از به‌روزرسانی یا نصب برنامه شروع شد؟", "R:software", "s6b"],
+ "s6b": ["بعد از افتادن یا خیس شدن شروع شد؟", "R:boot_hw", "s6c"],
+ "s6c": ["با فشار روی بدنه یا گرم شدن گوشی بیشتر می‌شود؟", "R:boot_joint", "R:boot_bat"],
+ "s7": ["همین حالا (چند ساعت اخیر) خیس شده؟", "R:water_now", "s7b"],
+ "s7b": ["گوشی روشن می‌شود؟", "s7c", "R:water_dead"],
+ "s7c": ["بعضی قابلیت‌ها خراب شده (شارژ، صدا، لمس، دوربین)؟", "R:water_corr", "R:water_watch"],
+ "s8": ["صدا را از بلندگو نمی‌شنوی (موسیقی یا زنگ)؟", "s8b", "s8c"],
+ "s8b": ["با هدفون صدا می‌آید؟", "R:speaker", "R:audio_soft"],
+ "s8c": ["در تماس طرف مقابل صدایت را نمی‌شنود؟", "s8d", "R:audio_ok"],
+ "s8d": ["با هدست یا اسپیکرفون صدایت شنیده می‌شود؟", "R:mic_main", "R:mic_all"],
+ "s9": ["تصویر دوربین تار است؟", "s9b", "s9c"],
+ "s9b": ["لنز را تمیز کرده‌ای و قاب یا محافظ جلوی لنز را برداشته‌ای، باز هم تار است؟", "R:cam_focus", "R:lens_clean"],
+ "s9c": ["صفحه‌ی دوربین سیاه است یا پیام خطای دوربین می‌آید؟", "s9d", "R:cam_other"],
+ "s9d": ["بعد از ضربه یا آب شروع شد؟", "R:cam_hw", "R:cam_soft"],
+ "s10": ["پیام «بدون سیم‌کارت» می‌آید یا سیم‌کارت شناخته نمی‌شود؟", "s10b", "s10d"],
+ "s10b": ["همین سیم‌کارت در گوشی دیگر کار می‌کند؟", "s10c", "R:sim_card"],
+ "s10c": ["سینی و سیم‌کارت را تمیز و دوباره جا زده‌ای، باز هم نمی‌شناسد؟", "R:sim_hw", "R:sim_tray"],
+ "s10d": ["آنتن همه‌جا ضعیف یا قطع است؟", "s10e", "R:ok"],
+ "s10e": ["بعد از ضربه یا آب شروع شد؟", "R:ant_hw", "R:net_soft"],
+}
+# نتیجه: [عنوان، [[علت، روش بررسی، ابزار یا "", عبارت جست‌وجو]], هشدار]
+DIAG_R = {
+ "cable": ["مشکل از کابل یا آداپتور است", [["کابل یا آداپتور معیوب", "کابل و آداپتور را با گوشی دیگر امتحان کن؛ در صورت خرابی عوضشان کن", "", "کابل"]], ""],
+ "port": ["احتمالاً پورت شارژ", [["پرز یا کثیفی داخل پورت", "گوشی را خاموش کن و با ابزار غیرفلزی نازک و نور خوب آرام پاک کن", "microscope", "پورت"], ["پایه‌های پورت خم یا فرسوده", "زیر ذره‌بین پایه‌ها را ببین؛ تعویض پورت کار تعمیرکار است", "microscope", "پورت شارژ"], ["کابل شل یا فرسوده", "با یک کابل نو و اصل مقایسه کن", "", "کابل"]], "از سوزن فلزی یا فشار زیاد استفاده نکن؛ پایه‌ها ظریف‌اند."],
+ "slow": ["شارژ شروع می‌شود ولی ضعیف است", [["باتری فرسوده", "عمر باتری را در تنظیمات بخوان یا با باتری سالم مقایسه کن", "psu", "باتری"], ["آداپتور ضعیف یا کابل نامناسب", "با آداپتور و کابل استاندارد امتحان کن", "", "آداپتور"], ["پورت نیمه‌خراب یا کثیف", "پورت را بررسی و تمیز کن", "microscope", "پورت"]], ""],
+ "chg_hw": ["احتمال خرابی سخت‌افزاری بعد از ضربه یا آب", [["پورت یا فلت شارژ آسیب‌دیده", "بررسی چشمی زیر ذره‌بین", "microscope", "پورت"], ["خوردگی در مسیر شارژ", "نشانه‌ی لکه‌ی سبز/سفید؛ تمیزکاری حرفه‌ای", "ultrasonic", "خوردگی"], ["آی‌سی شارژ یا اتصال کوتاه", "با منبع تغذیه‌ی رومیزی جریان را ببین", "psu", "اتصال کوتاه"]], "اگر خیس شده، شارژ نکن."],
+ "chg_hw2": ["علت‌های سخت‌افزاری یا باتری عمیقاً خالی", [["باتری کاملاً تخلیه یا مرده", "چند دقیقه شارژ و دوباره امتحان؛ ولتاژ را اندازه بگیر", "multimeter", "باتری"], ["پورت شارژ", "تمیز و بررسی کن", "microscope", "پورت"], ["آی‌سی شارژ یا مسیر تغذیه", "با منبع تغذیه رومیزی جریان ورودی را بررسی کن", "psu", "آی‌سی شارژ"]], ""],
+ "swollen": ["باتری باد کرده؛ توقف فوری", [["باتری لیتیومی آسیب‌دیده", "شارژ و استفاده را قطع کن؛ دور از مواد قابل‌اشتعال نگه دار؛ تعویض با تعمیرکار", "", "باتری"]], "هرگز باتری باد کرده را سوراخ، خم یا گرم نکن؛ خطر آتش."],
+ "deep": ["باتری عمیقاً تخلیه شده", [["باتری کاملاً خالی", "۱۵ تا ۳۰ دقیقه شارژ با شارژر سالم؛ بعد روشن کن", "psu", "باتری"]], ""],
+ "bootloop": ["گوشی بوت می‌شود ولی بالا نمی‌آید", [["مشکل نرم‌افزار یا حافظه", "ریکاوری رسمی سازنده؛ حتماً از اطلاعات مهم پشتیبان بگیر", "", "بوت"], ["باتری ضعیف زیر بار", "ولتاژ باتری و جریان بوت را ببین", "psu", "بوت"], ["سلامت برد پس از ضربه یا آب", "نیاز به بررسی حرفه‌ای", "psu", "ری‌استارت"]], ""],
+ "blackscreen": ["روشن است ولی تصویر ندارد", [["فلت یا خود صفحه‌نمایش", "صفحه‌ی سالم آزمایشی وصل کن", "", "فلت"], ["کانکتور صفحه شل است", "کانکتور را بازبینی کن", "microscope", "کانکتور"]], ""],
+ "dead_hw": ["بعد از ضربه یا آب؛ برد را بررسی کن", [["اتصال کوتاه یا خوردگی", "با منبع تغذیه‌ی رومیزی جریان را ببین؛ جریان بالا یعنی اتصال", "psu", "اتصال کوتاه"], ["کانکتور باتری یا قطع مسیر", "پیوستگی مسیر را با مولتی‌متر بسنج", "multimeter", "کانکتور باتری"], ["آی‌سی تغذیه", "بعد از رد شدن موارد بالا، نیاز به تعمیرکار برد", "", "آی‌سی تغذیه"]], "اگر خیس شده، شارژ نکن و باتری را جدا کن."],
+ "dead_unknown": ["علت اصلی هنوز نامشخص است؛ تست با ابزار", [["باتری مرده یا کانکتور باتری", "ولتاژ باتری و پیوستگی را بسنج", "multimeter", "کانکتور باتری"], ["قطع مسیر تغذیه", "منبع رومیزی: جریان صفر یعنی قطع مسیر", "psu", "جریان"], ["اتصال کوتاه", "منبع رومیزی: جریان زیاد و CC یعنی اتصال", "psu", "اتصال کوتاه"]], ""],
+ "backlight": ["تصویر هست ولی نور پس‌زمینه ضعیف است", [["مشکل بک‌لایت/صفحه", "جایگزینی صفحه‌ی آزمایشی", "", "بک‌لایت"], ["مدار نور روی برد", "بعد از رد شدن صفحه، بررسی حرفه‌ای", "", "نور"]], ""],
+ "display_dead": ["صفحه یا مسیر آن خراب است", [["صفحه‌نمایش مرده", "صفحه‌ی سالم آزمایشی وصل کن", "", "صفحه"], ["فلت یا کانکتور", "کانکتور و فلت را بازبینی کن", "microscope", "فلت"], ["مدار روی برد", "بعد از رد شدن صفحه/فلت", "psu", "صفحه"]], ""],
+ "panel": ["احتمالاً خود پنل صفحه آسیب دیده", [["پنل ضربه‌خورده یا فشار دیده", "خط رنگی ثابت یعنی تعویض صفحه", "", "صفحه"], ["فلت صفحه شل", "کانکتور را دوباره جا بزن", "microscope", "فلت"]], ""],
+ "touch_simple": ["احتمالاً مشکل ساده‌ی لمس", [["رطوبت یا کثیفی", "صفحه و دست را خشک و تمیز کن", "", "لمس"], ["محافظ صفحه", "محافظ را بردار و دوباره امتحان کن", "", "لمس"]], ""],
+ "touch_hw": ["خرابی لمس سخت‌افزاری", [["فلت لمس یا صفحه", "صفحه‌ی آزمایشی وصل کن", "", "لمس"], ["آی‌سی لمس یا برد", "بعد از رد شدن صفحه", "", "لمس"]], ""],
+ "screen_other": ["مشکل دیگر صفحه", [["سوسو یا تغییر رنگ (OLED)", "سطح روشنایی و تنظیمات را بررسی کن؛ در صورت ادامه تعویض صفحه", "", "OLED"]], ""],
+ "bat_old": ["باتری فرسوده", [["کاهش ظرفیت باتری", "سلامت باتری را بخوان؛ زیر حد مجاز یعنی تعویض", "psu", "باتری"]], "باتری را فقط با قطعه‌ی استاندارد و با تعمیرکار عوض کن."],
+ "apps": ["احتمالاً نرم‌افزار", [["برنامه‌های پرمصرف یا پس‌زمینه", "مصرف باتری هر برنامه را ببین", "", "باتری"], ["به‌روزرسانی ناقص", "ری‌استارت و به‌روزرسانی رسمی", "", "باتری"]], ""],
+ "drain_hw": ["نشتی جریان یا باتری معیوب", [["مصرف غیرعادی روی برد", "منبع رومیزی: جریان آماده‌باش بالا یعنی نشتی", "psu", "نشتی"], ["باتری معیوب", "ولتاژ بی‌بار و زیر بار را بسنج", "multimeter", "باتری"]], ""],
+ "heat_load": ["گرمای عادی تحت بار", [["بار سنگین و شارژ سریع", "استراحت، قاب را بردار و دور از آفتاب نگه دار", "", "گرما"]], ""],
+ "heat_app": ["احتمالاً نرم‌افزار", [["برنامه‌ی پس‌زمینه‌ی پرمصرف", "برنامه‌ها را ببند و ری‌استارت کن", "", "گرما"]], ""],
+ "heat_short": ["احتمال اتصال کوتاه روی برد", [["مصرف جریان زیاد", "منبع رومیزی: جریان بالا یعنی اتصال", "psu", "اتصال کوتاه"], ["قطعه‌ی گرم‌شونده", "ردیابی با تعمیرکار برد", "", "اتصال کوتاه"]], "گوشی داغ را شارژ نکن."],
+ "software": ["مشکل نرم‌افزار", [["به‌روزرسانی یا برنامه‌ی ناسازگار", "حالت ایمن/ریکاوری رسمی؛ ابتدا پشتیبان بگیر", "", "بوت"]], ""],
+ "boot_hw": ["علت سخت‌افزاری بعد از افتادن یا آب", [["کانکتور شل یا خوردگی", "باز کردن، بررسی چشمی و تمیزکاری", "ultrasonic", "کانکتور"], ["لحیم سرد زیر قطعه", "نیاز به بررسی حرفه‌ای", "iron", "لحیم"], ["باتری آسیب‌دیده", "ولتاژ و جریان بوت را بسنج", "psu", "باتری"]], ""],
+ "boot_joint": ["احتمال لحیم ضعیف زیر یک قطعه", [["اتصال BGA یا لحیم سرد", "با فشار موقت تغییر می‌کند؛ نیاز به تعمیرکار برد", "hotair", "لحیم"]], ""],
+ "boot_bat": ["باتری ضعیف", [["افت ولتاژ زیر بار", "باتری را با سالم مقایسه کن", "multimeter", "باتری"]], ""],
+ "water_now": ["اقدام فوری برای خیس شدن", [["رطوبت داخل گوشی", "فوری خاموش کن، شارژر را جدا کن، سیم‌کارت را دربیاور و سریع به تعمیرکار ببر", "", "آب"]], "تا خشک و بررسی نشده شارژ یا روشن نکن."],
+ "water_dead": ["بعد از آب‌خوردگی روشن نمی‌شود", [["اتصال کوتاه یا خوردگی", "باتری را جدا و برد را تمیزکاری حرفه‌ای کن", "ultrasonic", "خوردگی"], ["آی‌سی تغذیه آسیب‌دیده", "پس از تمیزکاری با منبع رومیزی جریان را ببین", "psu", "آب"]], "شارژ نکن."],
+ "water_corr": ["خوردگی در حال پیشرفت", [["خوردگی روی کانکتورها یا برد", "برد را باز و تمیزکاری حرفه‌ای کن", "ultrasonic", "خوردگی"]], ""],
+ "water_watch": ["فعلاً کار می‌کند ولی مراقب باش", [["رطوبت پنهان", "از پشتیبان بگیر، گوشی را باز و بررسی کن، تا زمان بررسی شارژ زیاد نکن", "microscope", "آب"]], ""],
+ "speaker": ["مشکل بلندگو", [["گرد و غبار یا آب در توری", "توری را تمیز کن", "microscope", "بلندگو"], ["بلندگوی معیوب", "بلندگوی آزمایشی وصل کن", "", "بلندگو"]], ""],
+ "audio_soft": ["احتمالاً نرم‌افزار صدا", [["تنظیمات یا ناسازگاری", "حالت سکوت، حجم و تنظیمات را بررسی کن؛ ری‌استارت", "", "صدا"]], ""],
+ "audio_ok": ["صدا عادی به نظر می‌رسد", [["مشکل جزئی یا موقت", "بلندگو و میکروفون را در یک تماس آزمایشی بسنج", "", "صدا"]], ""],
+ "mic_main": ["میکروفون اصلی مشکل دارد", [["سوراخ میکروفون مسدود", "با ابزار نرم و تمیز آرام پاک کن", "microscope", "میکروفون"], ["میکروفون معیوب", "تعویض با تعمیرکار", "", "میکروفون"]], ""],
+ "mic_all": ["مسیر صدا مشکل دارد", [["آی‌سی صدا یا مسیر برد", "بررسی برد با تعمیرکار", "psu", "صدا"], ["نرم‌افزار", "ری‌استارت", "", "صدا"]], ""],
+ "cam_focus": ["احتمالاً مشکل فوکوس یا ضربه", [["ماژول دوربین آسیب‌دیده", "ماژول را آزمایش یا تعویض کن", "", "دوربین"]], ""],
+ "lens_clean": ["لنز کثیف", [["اثر انگشت یا چربی", "با پارچه‌ی نرم تمیز کن", "", "لنز"]], ""],
+ "cam_hw": ["احتمالاً ماژول یا فلت دوربین", [["فلت یا کانکتور دوربین", "دوباره جا بزن و بررسی کن", "microscope", "دوربین"], ["ماژول دوربین", "ماژول آزمایشی", "", "دوربین"]], ""],
+ "cam_soft": ["احتمالاً نرم‌افزار", [["برنامه یا به‌روزرسانی", "ری‌استارت و به‌روزرسانی رسمی", "", "دوربین"]], ""],
+ "cam_other": ["مشکل جزئی دوربین", [["لنز، ضربه یا لرزش", "در شرایط نور خوب چند عکس آزمایشی بگیر", "", "دوربین"]], ""],
+ "sim_card": ["مشکل از سیم‌کارت یا اپراتور", [["سیم‌کارت خراب", "تعویض با اپراتور", "", "سیم‌کارت"]], ""],
+ "sim_tray": ["سینی یا جاگذاری", [["سینی کثیف یا کج", "تمیز و دوباره جا بزن", "", "سیم‌کارت"]], ""],
+ "sim_hw": ["کانکتور سیم‌کارت یا برد", [["کانکتور آسیب‌دیده یا خوردگی", "زیر ذره‌بین بررسی کن", "microscope", "سیم‌کارت"], ["مسیر روی برد", "بررسی حرفه‌ای", "", "سیم‌کارت"]], ""],
+ "ant_hw": ["احتمالاً آنتن یا برد", [["کابل یا کانکتور آنتن", "بازبینی چشمی", "microscope", "آنتن"], ["آسیب بعد از آب یا ضربه", "بررسی حرفه‌ای", "", "آنتن"]], ""],
+ "net_soft": ["احتمالاً شبکه یا تنظیمات", [["تنظیمات شبکه یا منطقه‌ی ضعیف", "حالت پرواز، ری‌استارت، امتحان در مکان دیگر", "", "آنتن"]], ""],
+ "ok": ["مشکل مشخصی پیدا نشد", [["آنتن و سیم‌کارت عادی است", "اگر علامت دیگری هست، از فهرست اصلی علامت دیگری انتخاب کن", "", "آنتن"]], ""],
+}
+
+
+def diag_page():
+    data = json.dumps({"S": DIAG_SYMS, "N": DIAG_N, "R": DIAG_R}, ensure_ascii=False).replace("</", "<\\/")
+    js = r"""
+<div id=dg></div><script>
+(function(){var D=%s,S=D.S,N=D.N,R=D.R,hist=[],c=document.getElementById('dg');
+function esc(x){return String(x).replace(/&/g,'&amp;').replace(/</g,'&lt;')}
+function home(){hist=[];var h='<div class=grid>';S.forEach(function(s){h+='<a class=card href="javascript:go(\''+s[0]+'\')" onclick="go(\''+s[0]+'\');return false"><span class=ic>'+s[1]+'</span><span class=tx><b>'+s[2]+'</b></span></a>'});c.innerHTML=h+'</div>'}
+window.go=function(k){if(k.indexOf('R:')==0){res(k.slice(2));return}var n=N[k];hist.push(k);
+c.innerHTML='<p class=mut>مرحله '+hist.length+'</p><div class=res style="font-size:18px"><b>'+esc(n[0])+'</b></div><div class=ctl><button class=act style="flex:1" onclick="go(\''+n[1]+'\')">✅ بله</button><button class=act style="flex:1;background:var(--glass);color:var(--fg);border:1px solid var(--gb)" onclick="go(\''+n[2]+'\')">❌ خیر</button></div><div class=nav><a href="javascript:back()" onclick="back();return false">▶ قبلی</a><a class=g href="javascript:home()" onclick="home();return false">🏠 علامت دیگر</a></div>'};
+window.back=function(){hist.pop();var p=hist.pop();if(p)go(p);else home()};window.home=home;
+function res(k){var r=R[k],h='<h2>'+esc(r[0])+'</h2><p class=mut>علت‌ها به ترتیب احتمال:</p>';
+r[1].forEach(function(x,i){h+='<div class=res><b>'+(i+1)+'. '+esc(x[0])+'</b><br>'+esc(x[1]);
+if(x[2]&&T[x[2]])h+='<br><a class=btn style="display:inline-block;margin-top:6px;padding:6px 12px" href="/tool/'+x[2]+'">🛠 تمرین با '+T[x[2]]+'</a>';
+if(x[3])h+=' <a class=btn style="display:inline-block;margin-top:6px;padding:6px 12px;background:var(--glass);color:var(--fg);border:1px solid var(--gb);box-shadow:none" href="/search?q='+encodeURIComponent(x[3])+'">🔎 در کتاب</a>';h+='</div>'});
+if(r[2])h+='<div class="box warn"><b>⚠ ایمنی:</b> '+esc(r[2])+'</div>';
+h+='<div class=disc>این فهرست یک راهنمای آموزشی برای تفکر منظم است، نه تشخیص قطعی. علت دقیق را همیشه با آزمایش روی همان دستگاه تأیید کن.</div><div class=nav><a href="javascript:home()" onclick="home();return false">🔁 عیب‌یابی جدید</a><a class=g href="/practice">🎮 تمرین کامل</a></div>';c.innerHTML=h}
+var T={multimeter:'مولتی‌متر',psu:'منبع تغذیه',iron:'هویه',hotair:'هیتر',separator:'سپراتور',ultrasonic:'اولتراسونیک',preheater:'پری‌هیتر',microscope:'میکروسکوپ',esd:'کیت ESD'};
+home()})();</script>""" % data
+    return page("عیب‌یاب", "<style>" + TOOLS_CSS + "</style><h1 class='gt'>🩺 عیب‌یاب قدم‌به‌قدم</h1><p class='mut'>علامت را انتخاب کن و به پرسش‌ها جواب بده؛ علت‌های محتمل، روش بررسی و ابزار تمرین نشانت داده می‌شود.</p>" + js, "me")
+
+
+# ───────────── شبیه‌ساز تمرین کامل تعمیر ─────────────
+PR_ACTIONS = [
+ ("ask", "گفتگو", "پرسیدن از مشتری: چه شد؟", 0, 0),
+ ("look", "بررسی", "بررسی چشمی بدنه و صفحه", 1, 0),
+ ("port", "بررسی", "بررسی پورت شارژ با میکروسکوپ", 1, 0),
+ ("cable", "بررسی", "امتحان کابل و آداپتور سالم دیگر", 1, 0),
+ ("swell", "بررسی", "بررسی شکل و باد کردن باتری", 1, 0),
+ ("restart", "بررسی", "ری‌استارت اجباری", 1, 0),
+ ("vbat", "اندازه‌گیری", "ولتاژ باتری با مولتی‌متر", 1, 0),
+ ("psu", "اندازه‌گیری", "وصل به منبع تغذیه‌ی رومیزی و دیدن جریان", 2, 0),
+ ("cont", "اندازه‌گیری", "پیوستگی مسیر باتری به برد (برد خاموش)", 2, 0),
+ ("conn", "اندازه‌گیری", "بررسی کانکتور و فلت صفحه", 2, 0),
+ ("screen", "اندازه‌گیری", "امتحان صفحه‌ی آزمایشی سالم", 3, 0),
+ ("corr", "اندازه‌گیری", "بازبینی خوردگی داخل برد با میکروسکوپ", 2, 0),
+ ("short", "اندازه‌گیری", "جست‌وجوی نقطه‌ی اتصال کوتاه روی خط تغذیه", 3, 0),
+ ("cleanport", "اقدام", "تمیزکاری پورت با ابزار غیرفلزی", 1, 0),
+ ("ohm", "اقدام پرخطر", "مقاومت را با برد روشن اندازه بگیر", 1, 1),
+ ("chargewet", "اقدام پرخطر", "گوشی خیس را برای تست شارژ کن", 1, 1),
+ ("poke", "اقدام پرخطر", "فشار دادن یا سوراخ کردن باتری باد کرده", 1, 1),
+]
+PR_CAUSES = [("port", "پورت شارژ کثیف یا فرسوده"), ("battconn", "کانکتور باتری شل یا قطع مسیر"), ("water", "خوردگی بعد از آب‌خوردگی"), ("software", "مشکل نرم‌افزار"),
+             ("display", "صفحه‌نمایش خراب"), ("swollen", "باتری باد کرده"), ("short", "اتصال کوتاه روی خط تغذیه"), ("cable", "کابل یا آداپتور خراب")]
+PR_FIX = {"port": "پورت را با ابزار غیرفلزی تمیز کن؛ اگر پایه‌ها آسیب دیده، پورت را تعویض کن.", "battconn": "کانکتور باتری را بازبینی و دوباره جا بزن؛ در صورت آسیب تعویض با تعمیرکار برد.",
+          "water": "باتری را جدا کن، برد را تمیزکاری (مثلاً اولتراسونیک ایمن) و کامل خشک کن؛ بعد با منبع رومیزی تست کن.", "software": "ریکاوری یا نصب مجدد رسمی؛ حتماً از اطلاعات پشتیبان بگیر.",
+          "display": "صفحه‌ی نمایش را تعویض کن و فلت و کانکتور را درست جا بزن.", "swollen": "باتری را با رعایت ایمنی و جدا از حرارت تعویض کن؛ هرگز سوراخ یا گرم نکن.",
+          "short": "نقطه‌ی اتصال را پیدا و قطعه‌ی معیوب را تعویض کن؛ بعد جریان بوت را دوباره بسنج.", "cable": "کابل یا آداپتور مشتری را با قطعه‌ی سالم و استاندارد عوض کن."}
+PR_SC = [
+ {"t": "شارژ نمی‌شود؛ فقط گاهی با خم کردن کابل", "d": "گوشی نمونه‌ی آموزشی؛ شکایت مشتری: «چند روز است شارژ نمی‌شود».", "f": "port",
+  "r": {"ask": "گوشی همیشه در جیب شلوار بوده؛ گاهی با خم کردن کابل شارژ شروع می‌شود.", "cable": "با کابل و آداپتور سالم هم مشکل مثل قبل است؛ پس کابل مشتری مقصر نیست.",
+        "port": "داخل پورت لایه‌ای فشرده از پرز دیده می‌شود.", "vbat": "ولتاژ باتری حدود ۳٫۷ V (نمونه)؛ باتری سالم است.", "psu": "جریان شارژ قطع و وصل می‌شود.",
+        "cleanport": "پرز خارج شد؛ کابل کامل جا نشست و شارژ پایدار شد."}},
+ {"t": "بعد از افتادن روشن نمی‌شود", "d": "گوشی نمونه‌ی آموزشی؛ مشتری: «روی سنگ‌فرش افتاد و خاموش شد».", "f": "battconn",
+  "r": {"ask": "همان لحظه‌ی افتادن خاموش شد و دیگر روشن نشد.", "look": "گوشه‌ی بدنه فرورفته؛ ترک روی صفحه نیست.", "vbat": "ولتاژ باتری حدود ۳٫۹ V (نمونه)؛ باتری سالم است.",
+        "psu": "جریان صفر؛ هیچ مصرفی دیده نمی‌شود.", "cont": "بین باتری و برد قطع است؛ پیوستگی ندارد (کانکتور باتری شل).", "corr": "خوردگی دیده نمی‌شود.", "conn": "کانکتور صفحه سالم و جا خورده است."}},
+ {"t": "بعد از خیس شدن روشن نمی‌شود", "d": "گوشی نمونه‌ی آموزشی؛ مشتری: «دو روز پیش در آب افتاد».", "f": "water",
+  "r": {"ask": "دو روز پیش در آب افتاد و یک بار هم شارژ کرده است.", "chargewet": "⛔ شارژ گوشی خیس اتصال کوتاه و خوردگی را بدتر می‌کند.", "psu": "جریان بالا (نمونه ۱ آمپر) و محدود شده توسط CC.",
+        "corr": "لکه‌های سبز و سفید اطراف کانکتور باتری و پورت.", "short": "خط تغذیه اتصال دارد؛ محل نزدیک بخش خورده است.", "vbat": "ولتاژ باتری عادی."}},
+ {"t": "بوت‌لوپ بعد از به‌روزرسانی", "d": "گوشی نمونه‌ی آموزشی؛ مشتری: «بعد از آپدیت فقط لوگو می‌آید و ری‌استارت می‌شود».", "f": "software",
+  "r": {"ask": "بعد از آپدیت شب شروع شد؛ ضربه یا آب ندیده.", "look": "بدنه سالم، بدون ضربه.", "vbat": "ولتاژ باتری عادی.", "psu": "جریان بوت منظم است و در لوگو ریست می‌شود (نمونه).",
+        "restart": "ری‌استارت اجباری تغییری نداد.", "corr": "خوردگی ندارد.", "port": "پورت سالم است."}},
+ {"t": "صفحه سیاه؛ لرزش و صدا می‌آید", "d": "گوشی نمونه‌ی آموزشی؛ مشتری: «روشن است ولی تصویر نیست».", "f": "display",
+  "r": {"ask": "افتاد و صفحه‌ی بالایی ترک خورد.", "look": "ترک موی در گوشه و لکه‌ی رنگی.", "psu": "جریان بوت عادی؛ گوشی روشن می‌شود.", "conn": "کانکتور و فلت سالم و جا خورده‌اند.",
+        "screen": "با صفحه‌ی آزمایشی سالم تصویر آمد؛ پس صفحه‌ی قبلی خراب است."}},
+ {"t": "داغ می‌شود و پشتش برآمده", "d": "گوشی نمونه‌ی آموزشی؛ مشتری: «چند ماه است باتری زود خالی می‌شود».", "f": "swollen",
+  "r": {"ask": "درصد سریع می‌افتد و دیروز پشت گوشی کمی برآمده شد.", "look": "قاب پشت کمی بالا آمده.", "swell": "باتری باد کرده؛ خطر! شارژ و استفاده را قطع کن.",
+        "poke": "⛔ سوراخ یا فشار دادن باتری باد کرده می‌تواند آتش یا دود بسازد.", "vbat": "ولتاژ ناپایدار و ضعیف زیر بار.", "psu": "بدون باتری گوشی عادی بوت می‌شود (نمونه)."}},
+ {"t": "ناگهان خاموش شد و گرم است", "d": "گوشی نمونه‌ی آموزشی؛ مشتری: «دیروز یکباره خاموش شد و بدنه داغ بود».", "f": "short",
+  "r": {"ask": "ناگهان خاموش شد و بدنه داغ بود؛ ضربه یا آب ندیده.", "psu": "جریان تقریباً ۱ آمپر ثابت و ولتاژ افت می‌کند؛ نشانه‌ی اتصال کوتاه روی خط تغذیه.",
+        "short": "با روش آموزشی، یک خازن روی خط بیشتر از بقیه گرم می‌شود.", "corr": "خوردگی دیده نمی‌شود.", "vbat": "ولتاژ باتری عادی.", "swell": "باتری باد نکرده."}},
+ {"t": "شارژ نمی‌شود؛ کابل مشتری مشکوک است", "d": "گوشی نمونه‌ی آموزشی؛ مشتری: «با کابل خودم شارژ نمی‌شود».", "f": "cable",
+  "r": {"ask": "کابل چند وقت است زیر لولا و در خم کاملاً فرسوده شده.", "cable": "با کابل و آداپتور سالم گوشی بلافاصله شارژ شد.", "port": "پورت تمیز و سالم است.", "vbat": "ولتاژ باتری عادی.", "look": "بدنه و پورت سالم."}},
+]
+
+
+def practice_page():
+    data = json.dumps({"A": PR_ACTIONS, "C": PR_CAUSES, "F": PR_FIX, "S": PR_SC}, ensure_ascii=False).replace("</", "<\\/")
+    js = r"""
+<div id=pr></div><script>
+(function(){var D=%s,c=document.getElementById('pr'),sc=null,done={},log=[],cost=0,risk=0,idx=0;
+function esc(x){return String(x).replace(/&/g,'&amp;').replace(/</g,'&lt;')}
+function best(){try{return JSON.parse(localStorage.getItem('pr_best')||'{}')}catch(e){return{}}}
+function stars(n){return n>=80?'⭐⭐⭐':(n>=55?'⭐⭐':(n>0?'⭐':'—'))}
+function list(){var b=best(),h='<div class=grid>';D.S.forEach(function(s,i){h+='<a class=card href="javascript:start('+i+')" onclick="start('+i+');return false"><span class=ic>🎮</span><span class=tx><b>'+esc(s.t)+'</b><small>بهترین: '+stars(b[i]||0)+(b[i]?' ('+b[i]+')':'')+'</small></span></a>'});c.innerHTML=h+'</div>'}
+window.start=function(i){idx=i;sc=D.S[i];done={};log=[];cost=0;risk=0;draw()};
+function draw(){var h='<div class=nav><a href="javascript:list()" onclick="list();return false">▶ همه‌ی پرونده‌ها</a></div><div class=res><b>'+esc(sc.t)+'</b><br>'+esc(sc.d)+'</div><div class=mut>هزینه‌ی زمان: <b>'+cost+'</b> · اقدام پرخطر: <b>'+risk+'</b></div>';
+var groups={};D.A.forEach(function(a){(groups[a[1]]=groups[a[1]]||[]).push(a)});
+Object.keys(groups).forEach(function(g){h+='<div class=sec>'+g+'</div><div class=tg2>';groups[g].forEach(function(a){h+='<button '+(done[a[0]]?'disabled style="opacity:.45"':'')+' onclick="act(\''+a[0]+'\')">'+esc(a[2])+'</button>'});h+='</div>'});
+if(log.length){h+='<div class=sec>دفتر تشخیص</div>';log.forEach(function(l){h+='<div class="res'+(l[2]?' bad':'')+'"><b>'+esc(l[0])+'</b><br>'+esc(l[1])+'</div>'})}
+h+='<div class=sec>تشخیص نهایی</div><select class=s id=cs>';D.C.forEach(function(x){h+='<option value="'+x[0]+'">'+esc(x[1])+'</option>'});h+='</select><button class=act style="width:100%%;margin-top:8px" onclick="final()">✅ تأیید تشخیص</button><div id=fin></div>';c.innerHTML=h}
+window.act=function(k){if(done[k])return;done[k]=1;var a=D.A.filter(function(x){return x[0]==k})[0];cost+=a[3];risk+=a[4];
+ var t=sc.r[k]||(a[4]?'⛔ این اقدام پرخطر بود و کمکی به تشخیص نکرد: مقاومت را روی برد روشن نسنج، گوشی خیس را شارژ نکن و باتری باد کرده را سوراخ نکن.':'طبیعی؛ نکته‌ی خاصی دیده نشد.');
+ log.push([a[2],t,a[4]]);draw();window.scrollTo(0,document.body.scrollHeight)};
+window.final=function(){var v=document.getElementById('cs').value,ok=v==sc.f,s=ok?Math.max(30,100-3*cost-25*risk):Math.max(0,20-25*risk);
+ var b=best();if(s>(b[idx]||0)){b[idx]=s;try{localStorage.setItem('pr_best',JSON.stringify(b))}catch(e){}}
+ var h='<div class="res '+(ok?'ok':'bad')+'"><b>'+(ok?'✅ تشخیص درست':'❌ تشخیص درست نبود')+'</b><br>امتیاز: <b>'+s+'</b> '+stars(s)+'<br>علت واقعی: '+esc(D.C.filter(function(x){return x[0]==sc.f})[0][1])+'<br>اقدام درست: '+esc(D.F[sc.f])+'</div>'
+ +'<div class=disc>امتیاز با کمتر بودن زمان و بدون اقدام پرخطر بیشتر می‌شود. شرایط این پرونده‌ها نمونه‌ی آموزشی است.</div><div class=nav><a href="javascript:start('+idx+')" onclick="start('+idx+');return false">🔁 دوباره</a><a class=g href="javascript:list()" onclick="list();return false">پرونده‌ی دیگر</a></div>';
+ document.getElementById('fin').innerHTML=h};
+window.list=list;list()})();</script>""" % data
+    return page("تمرین تعمیر", "<style>" + TOOLS_CSS + "</style><h1 class='gt'>🎮 تمرین کامل تعمیر</h1><p class='mut'>یک پرونده را انتخاب کن، با اقدام‌های درست علت را پیدا کن و تشخیص بده. زمان کمتر و ایمنی بیشتر امتیاز بیشتری می‌دهد.</p>" + js, "me")
 
 
 def calc_page():
@@ -1388,6 +1831,9 @@ def smart_pool(v):
                 weak.append((a[1] / a[0], i, k))
             elif not a:
                 fresh.append((i, k))
+    sw, sf = simple_smart(v)
+    weak += sw
+    fresh += sf
     return [(i, k) for _, i, k in sorted(weak)], fresh
 
 
@@ -1492,6 +1938,8 @@ class H(BaseHTTPRequestHandler):
             if p == "/stats": return self.send(200, stats_page())
             if p == "/calc": return self.send(200, calc_page())
             if p == "/tools": return self.send(200, tools_index())
+            if p == "/diag": return self.send(200, diag_page())
+            if p == "/practice": return self.send(200, practice_page())
             if p.startswith("/tool/"): return self.send(200, tool_page(p[6:]))
             if p == "/log": return self.send(200, log_page(qs.get("q", [""])[0].strip()))
             if p == "/log/edit": return self.send(200, log_edit(qs.get("id", [""])[0]))
@@ -1524,7 +1972,8 @@ class H(BaseHTTPRequestHandler):
                 with open(f, "rb") as fh:
                     return self.deliver(os.path.basename(f), fh.read(), DOCX_MIME)
             if p == "/pdf/s":
-                return self.send(200, pdf_page("s", "تعمیرات موبایل به زبان ساده", "/pdfdata/s.pdf?dl=1"))
+                sp = qs.get("p", ["0"])[0]
+                return self.send(200, pdf_page("s", "تعمیرات موبایل به زبان ساده", "/pdfdata/s.pdf?dl=1", int(sp) if sp.isdigit() else 0))
             m = re.fullmatch(r"/pdf/(\d)", p)
             if m and int(m[1]) in BOOK:
                 i = int(m[1])
