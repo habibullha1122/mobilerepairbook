@@ -261,7 +261,7 @@ HERO_SVG = ("<svg viewBox='0 0 320 160' fill='none'>"
 
 def home():
     nv, nch, nq = stats()
-    body = ("<div class='hero'>" + HERO_SVG + "<span class='badge'>REPAIR ENGINEERING · MOBILE</span>"
+    body = (lic_banner() + "<div class='hero'>" + HERO_SVG + "<span class='badge'>REPAIR ENGINEERING · MOBILE</span>"
             "<h1>مرجع جامع مهندسی تعمیرات سخت‌افزار موبایل</h1><p>از صفر مطلق تا سطح فوق‌تخصصی</p>"
             f"<div class='chips'><span class='chip'><b>{nv}</b> جلد</span><span class='chip'><b>{nch}</b> فصل</span>"
             f"<span class='chip'><b>{nq}</b> پرسش تستی</span></div></div>"
@@ -724,6 +724,300 @@ def uload():
 USER = uload()
 
 
+# ───────────── هسته‌ی لایسنس (امضای Ed25519؛ فقط hashlib) ─────────────
+import hashlib as _hl
+_p = 2**255 - 19
+_q = 2**252 + 27742317777372353535851937790883648493
+_d = -121665 * pow(121666, _p - 2, _p) % _p
+_I = pow(2, (_p - 1) // 4, _p)
+
+
+def _H(m): return _hl.sha512(m).digest()
+
+
+def _inv(x): return pow(x, _p - 2, _p)
+
+
+def _xrec(y):
+    xx = (y * y - 1) * _inv(_d * y * y + 1)
+    x = pow(xx, (_p + 3) // 8, _p)
+    if (x * x - xx) % _p != 0: x = x * _I % _p
+    if x % 2 != 0: x = _p - x
+    return x
+
+
+_By = 4 * _inv(5)
+_B = (_xrec(_By) % _p, _By % _p)
+
+
+def _add(P, Q):
+    x1, y1 = P; x2, y2 = Q
+    t = _d * x1 * x2 * y1 * y2
+    return ((x1 * y2 + x2 * y1) * _inv(1 + t) % _p, (y1 * y2 + x1 * x2) * _inv(1 - t) % _p)
+
+
+def _mul(P, e):
+    Q = (0, 1)
+    while e:
+        if e & 1: Q = _add(Q, P)
+        P = _add(P, P); e >>= 1
+    return Q
+
+
+def _enc(P):
+    x, y = P
+    return (y | ((x & 1) << 255)).to_bytes(32, "little")
+
+
+def _dec(s):
+    y = int.from_bytes(s, "little"); sign = y >> 255; y &= (1 << 255) - 1
+    x = _xrec(y)
+    if x & 1 != sign: x = _p - x
+    P = (x, y)
+    if (-x * x + y * y - 1 - _d * x * x * y * y) % _p != 0: raise ValueError("bad point")
+    return P
+
+
+def _hint(m): return int.from_bytes(_H(m), "little")
+
+
+def _clamp(h):
+    a = int.from_bytes(h[:32], "little")
+    return (a & ~7 & ~(128 << 8 * 31) | (64 << 8 * 31))
+
+
+def publickey(seed):
+    h = _H(seed); a = _clamp(h)
+    return _enc(_mul(_B, a))
+
+
+def sign(msg, seed):
+    h = _H(seed); a = _clamp(h); A = _enc(_mul(_B, a))
+    r = _hint(h[32:] + msg) % _q
+    R = _enc(_mul(_B, r))
+    S = (r + _hint(R + A + msg) * a) % _q
+    return R + S.to_bytes(32, "little")
+
+
+def verify(sig, msg, pub):
+    try:
+        if len(sig) != 64 or len(pub) != 32: return False
+        R = _dec(sig[:32]); A = _dec(pub); S = int.from_bytes(sig[32:], "little")
+        if S >= _q: return False
+        h = _hint(sig[:32] + pub + msg)
+        return _mul(_B, S) == _add(R, _mul(A, h))
+    except Exception:
+        return False
+
+
+import struct as _st, base64 as _b64, re as _re, datetime as _dt
+LIC_PUB = bytes.fromhex("14d8026bbfe2a60a2597d0dba604a820252f56c35cbbb5afaeaf03206d050c24")
+_EP = (_dt.date(2024, 1, 1) - _dt.date(1970, 1, 1)).days
+
+
+def lic_today():
+    return int(time.time() // 86400) - _EP
+
+
+def day_date(d):
+    return _dt.date(2024, 1, 1) + _dt.timedelta(days=int(d))
+
+
+def g2j(gy, gm, gd):
+    gdm = [0, 31, 59, 90, 120, 151, 181, 212, 243, 273, 304, 334]
+    gy2 = gy + 1 if gm > 2 else gy
+    days = 355666 + 365 * gy + (gy2 + 3) // 4 - (gy2 + 99) // 100 + (gy2 + 399) // 400 + gd + gdm[gm - 1]
+    jy = -1595 + 33 * (days // 12053); days %= 12053
+    jy += 4 * (days // 1461); days %= 1461
+    if days > 365:
+        jy += (days - 1) // 365; days = (days - 1) % 365
+    if days < 186: jm = 1 + days // 31; jd = 1 + days % 31
+    else: jm = 7 + (days - 186) // 30; jd = 1 + (days - 186) % 30
+    return jy, jm, jd
+
+
+def jdate(d):
+    dt = day_date(d); y, m, dd = g2j(dt.year, dt.month, dt.day)
+    return f"{y}/{m:02d}/{dd:02d}"
+
+
+def _b32(b): return _b64.b32encode(b).decode().rstrip("=")
+
+
+def _unb32(s):
+    s = _re.sub(r"[^A-Z2-7]", "", s.upper())
+    return _b64.b32decode(s + "=" * (-len(s) % 8))
+
+
+def _grp(s, n): return "-".join(s[i:i + n] for i in range(0, len(s), n))
+
+
+def dev_hash(raw): return _hl.sha256(b"mrb1|" + str(raw).encode("utf8")).digest()[:6]
+
+
+def dev_show(h6): return _grp(_b32(h6), 5)
+
+
+def dev_parse(s):
+    try:
+        b = _unb32(s)
+        return b if len(b) == 6 else None
+    except Exception:
+        return None
+
+
+def make_code(seed, dev6, exp, iss):
+    pl = _st.pack(">B6sHHB", 1, dev6, int(exp), int(iss), 0)
+    return _grp(_b32(pl + sign(pl, seed)), 6)
+
+
+_VC = {}
+
+
+def parse_code(s):
+    """(dev6, exp, iss) یا None اگر امضا نامعتبر است"""
+    try:
+        raw = _unb32(s)
+        if len(raw) != 76: return None
+        key = bytes(raw)
+        if key in _VC: return _VC[key]
+        pl, sg = raw[:12], raw[12:]
+        r = None
+        if verify(sg, pl, LIC_PUB):
+            v, dev, exp, iss, fl = _st.unpack(">B6sHHB", pl)
+            if v == 1: r = (dev, exp, iss)
+        _VC[key] = r
+        return r
+    except Exception:
+        return None
+
+
+# ───────────── لایسنس و تمدید (قفل نسخه‌ی APK) ─────────────
+LIC_TRIAL_DAYS = 3            # روزهای آزمایشی بعد از اولین اجرا
+LIC_CONTACT = ""              # مثال: "تلگرام: @your_id · تماس: 0912xxxxxxx"
+LICENSE_ON = IS_ANDROID or os.environ.get("MRB_LICENSE") == "1"
+LFILE = os.path.join(UDIR, "license.json")
+LIC_FREE = ("/license", "/backup", "/log/export", "/favicon.ico")
+
+
+def _lload():
+    try:
+        with open(LFILE, encoding="utf8") as f:
+            d = json.load(f)
+        return d if isinstance(d, dict) else {}
+    except Exception:
+        return {}
+
+
+def _lsave(s):
+    os.makedirs(UDIR, exist_ok=True)
+    tmp = LFILE + ".tmp"
+    with open(tmp, "w", encoding="utf8") as f:
+        json.dump(s, f)
+    os.replace(tmp, LFILE)
+
+
+def _android_id():
+    if os.environ.get("MRB_DEVID"):
+        return os.environ["MRB_DEVID"]
+    try:
+        from jnius import autoclass
+        ctx = autoclass("org.kivy.android.PythonActivity").mActivity
+        Secure = autoclass("android.provider.Settings$Secure")
+        v = Secure.getString(ctx.getContentResolver(), "android_id")
+        return str(v) if v else None
+    except Exception:
+        return None
+
+
+def lic_state():
+    with ULOCK:
+        s = _lload(); today = lic_today(); ch = False
+        if "did" not in s:
+            s["did"] = _android_id() or ("r" + secrets.token_hex(8)); ch = True
+        if "first" not in s:
+            s["first"] = today; ch = True
+        dev = dev_hash(s["did"])
+        clock = today < s.get("last", 0) - 2
+        if not clock and today > s.get("last", 0):
+            s["last"] = today; ch = True
+        exp = None
+        r = parse_code(s["code"]) if s.get("code") else None
+        if r and r[0] == dev:
+            exp = r[1]
+        if ch:
+            _lsave(s)
+    out = {"dev": dev_show(dev), "exp": exp, "today": today}
+    if clock:
+        out["st"] = "clock"
+    elif exp is not None and today <= exp:
+        out.update(st="licensed", left=exp - today)
+    elif today < s["first"] + LIC_TRIAL_DAYS and exp is None:
+        out.update(st="trial", left=s["first"] + LIC_TRIAL_DAYS - today)
+    else:
+        out["st"] = "expired"
+    return out
+
+
+def lic_activate(code):
+    r = parse_code(code or "")
+    if not r:
+        return {"err": "کد نامعتبر است. آن را دقیق و کامل کپی کنید."}
+    st = lic_state()
+    dev, exp, iss = r
+    if dev_show(dev) != st["dev"]:
+        return {"err": "این کد برای این گوشی نیست. «شناسه‌ی دستگاه» بالای صفحه را برای فروشنده بفرستید."}
+    if exp < st["today"]:
+        return {"err": "این کد منقضی شده است. کد جدید بگیرید."}
+    if st["exp"] is not None and exp <= st["exp"]:
+        return {"err": "این کد از اعتبار فعلی شما بیشتر نیست (کد قدیمی یا تکراری)."}
+    with ULOCK:
+        s = _lload(); s["code"] = re.sub(r"[^A-Za-z2-7]", "", code).upper()
+        _lsave(s)
+    return {"ok": 1, "exp": jdate(exp), "left": exp - st["today"]}
+
+
+def lic_banner():
+    if not LICENSE_ON:
+        return ""
+    st = lic_state()
+    if st["st"] == "trial":
+        return (f"<a class='cont' href='/license' style='display:flex'><span style='font-size:24px'>🔑</span><span><small>دوره‌ی آزمایشی</small>"
+                f"<b>{st['left']} روز مانده؛ برای ادامه فعال‌سازی کنید</b></span></a>")
+    if st["st"] == "licensed" and st["left"] <= 30:
+        return (f"<a class='cont' href='/license' style='display:flex;border-color:var(--hot)'><span style='font-size:24px'>⏳</span><span><small>اعتبار لایسنس</small>"
+                f"<b>{st['left']} روز دیگر تمام می‌شود؛ برای تمدید ضربه بزنید</b></span></a>")
+    return ""
+
+
+def license_page():
+    st = lic_state()
+    s = st["st"]
+    names = {"licensed": ("✅ فعال", "ok", f"اعتبار تا {jdate(st['exp'])} (حدود {st.get('left', 0)} روز دیگر)" if st["exp"] else ""),
+             "trial": ("🕒 دوره‌ی آزمایشی", "", f"{st.get('left', 0)} روز از دوره‌ی آزمایشی باقی مانده است"),
+             "expired": ("⛔ منقضی", "bad", "اعتبار تمام شده است. برای ادامه کد تمدید وارد کنید." + (f" (پایان: {jdate(st['exp'])})" if st["exp"] else "")),
+             "clock": ("⚠ ساعت گوشی", "bad", "ساعت گوشی به عقب برگشته است. تاریخ و ساعت را درست کنید و برنامه را دوباره باز کنید.")}
+    t, cls, sub = names[s]
+    contact = e(LIC_CONTACT) if LIC_CONTACT else "برای خرید یا تمدید با فروشنده‌ی برنامه تماس بگیرید."
+    body = (f"<style>{TOOLS_CSS}</style><h1 class='gt'>🔑 لایسنس</h1><div class='res {cls}' style='font-size:18px'><b>{t}</b><br>{sub}</div>"
+            "<div class='sec'>شناسه‌ی دستگاه شما</div><div class='vcard'><p class='mut' style='margin:0 0 6px'>این شناسه را برای فروشنده بفرستید.</p>"
+            f"<div class='lcd' id='did' style='font-size:26px;letter-spacing:2px;text-align:center;padding:8px;border:1px dashed var(--gb);border-radius:12px'>{e(st['dev'])}</div>"
+            "<div class='acts'><a class='dl' href='javascript:cp()' onclick='cp();return false'>📋 کپی شناسه</a></div></div>"
+            "<div class='sec'>فعال‌سازی یا تمدید</div><div class='vcard'><ol style='padding-right:18px;margin:0 0 8px'>"
+            "<li>شناسه‌ی بالا را به فروشنده بدهید.</li><li>فروشنده کد فعال‌سازی را برایتان می‌فرستد.</li><li>کد را اینجا Paste و «فعال‌سازی» را بزنید.</li></ol>"
+            "<textarea class='s' id='cd' rows='4' dir='ltr' placeholder='XXXXXX-XXXXXX-…'></textarea>"
+            "<button class='btn' style='width:100%' onclick='act()'>فعال‌سازی</button><div class='res' id='rs' style='display:none'></div></div>"
+            f"<p class='mut'>{contact}</p>"
+            "<p class='mut' style='font-size:14px'>حتی اگر اعتبار تمام شود، «پشتیبان‌گیری» از نشانک‌ها، یادداشت‌ها و دفتر تعمیرات همیشه آزاد است.</p>"
+            "<div class='nav'><a href='/backup'>⬇️ ذخیره‌ی پشتیبان</a>" + ("<a class='g' href='/'>🏠 خانه</a>" if s in ("licensed", "trial") else "") + "</div>"
+            "<script>function cp(){var t=document.getElementById('did').textContent;try{navigator.clipboard.writeText(t)}catch(e){var r=document.createRange();r.selectNode(document.getElementById('did'));getSelection().removeAllRanges();getSelection().addRange(r);document.execCommand('copy')}}"
+            "function act(){var r=document.getElementById('rs');r.style.display='block';r.className='res';r.textContent='⏳ در حال بررسی…';"
+            "fetch('/api/lic',{method:'POST',body:JSON.stringify({code:document.getElementById('cd').value})}).then(function(x){return x.json()}).then(function(j){"
+            "if(j.ok){r.className='res ok';r.textContent='✅ فعال شد؛ اعتبار تا '+j.exp+' ('+j.left+' روز)';setTimeout(function(){location.href='/'},1500)}else{r.className='res bad';r.textContent=j.err||'خطا'}}).catch(function(){r.className='res bad';r.textContent='خطا'})}</script>")
+    return page("لایسنس", body, "me")
+
+
+
 def usave():
     with ULOCK:
         try:
@@ -838,6 +1132,8 @@ def api(path, d):
             USER["notes"].pop(key, None)
         usave()
         return {"ok": 1}
+    if path == "/api/lic":
+        return lic_activate(str(d.get("code", ""))[:600])
     if path == "/api/quizlog":
         res = d.get("r", [])
         ok = 0
@@ -865,6 +1161,7 @@ def me_page():
              ("🛠️", "ابزارها (شبیه‌ساز)", "۹ ابزار تعاملی", "/tools"),
              ("🩺", "عیب‌یاب قدم‌به‌قدم", "از علامت تا علت", "/diag"),
              ("🎮", "تمرین کامل تعمیر", "پرونده‌های تمرینی با امتیاز", "/practice"),
+             *([("🔑", "لایسنس و تمدید", "وضعیت اعتبار و کد فعال‌سازی", "/license")] if LICENSE_ON else []),
              ("🔧", "دفتر تعمیرات", f"{len(USER['log'])} پرونده", "/log")]
     body = "<h1 class='gt'>بخش من</h1><p class='mut'>همه‌چیز فقط روی گوشی خودتان ذخیره می‌شود.</p><div class='grid'>"
     for ic, t, s, h in cards:
@@ -1863,6 +2160,8 @@ class H(BaseHTTPRequestHandler):
     def do_POST(self):
         u = urlparse(self.path); qs = parse_qs(u.query)
         try:
+            if LICENSE_ON and u.path != "/api/lic" and lic_state()["st"] not in ("licensed", "trial"):
+                return self.send(403, b'{"err":"lic"}', "application/json")
             if u.path.startswith(("/api/", "/log/", "/backup/")):
                 n = int(self.headers.get("Content-Length") or 0)
                 raw_b = self.rfile.read(n) if 0 < n < 5_000_000 else b""
@@ -1920,6 +2219,9 @@ class H(BaseHTTPRequestHandler):
     def do_GET(self):
         u = urlparse(self.path); p = unquote(u.path); qs = parse_qs(u.query)
         try:
+            if LICENSE_ON and p not in LIC_FREE and not p.startswith("/static/") and lic_state()["st"] not in ("licensed", "trial"):
+                return self.send(303, b"", "text/plain", {"Location": "/license"})
+            if p == "/license": return self.send(200, license_page())
             if p == "/": return self.send(200, home())
             m = re.fullmatch(r"/v/(\d+)", p)
             if m and int(m[1]) in BOOK: return self.send(200, volume(int(m[1])))
