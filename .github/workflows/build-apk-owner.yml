@@ -1,0 +1,74 @@
+name: Build Owner APK
+on:
+  push:
+    branches: [main, master]
+    paths: ["owner/**", ".github/workflows/build-apk-owner.yml"]
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  build:
+    runs-on: ubuntu-22.04
+    timeout-minutes: 90
+    defaults:
+      run:
+        working-directory: owner
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.10"
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+      - name: Install system packages
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y git zip unzip autoconf automake libtool pkg-config zlib1g-dev libncurses5-dev libncursesw5-dev libtinfo5 cmake libffi-dev libssl-dev
+      - name: Install buildozer
+        run: |
+          python -m pip install --upgrade pip
+          pip install buildozer "cython<3" virtualenv setuptools
+      - name: Cache buildozer
+        uses: actions/cache@v4
+        with:
+          path: |
+            owner/.buildozer
+            ~/.buildozer
+          key: buildozer-owner-${{ hashFiles('owner/buildozer.spec') }}
+      - name: Use fixed debug signing key (so updates install over old versions)
+        run: |
+          mkdir -p ~/.android
+          cp debug.keystore ~/.android/debug.keystore
+      - name: Prepare Android SDK (first pass, may stop at aidl)
+        run: buildozer -v android debug || true
+      - name: Install stable build-tools
+        run: |
+          SDK=$HOME/.buildozer/android/platform/android-sdk
+          ls $SDK || true
+          set +e
+          yes | $SDK/tools/bin/sdkmanager --sdk_root=$SDK "build-tools;34.0.0" "platforms;android-33" "platform-tools"
+          set -e
+          ls $SDK/build-tools
+      - name: Build debug APK
+        run: buildozer -v android debug
+      - name: Re-sign APK with the fixed key
+        run: |
+          BT=$(ls -d $HOME/.buildozer/android/platform/android-sdk/build-tools/*/ | sort -V | tail -1)
+          for f in bin/*.apk; do
+            $BT/apksigner sign --ks debug.keystore --ks-pass pass:android --key-pass pass:android --ks-key-alias androiddebugkey --out "$f.signed" "$f"
+            mv "$f.signed" "$f"
+            $BT/apksigner verify --print-certs "$f" | grep -i "SHA-256" || true
+          done
+      - name: Upload APK artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: MobileRepairBookOwner-apk
+          path: owner/bin/*.apk
+      - name: Publish release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: owner-${{ github.run_number }}
+          name: MobileRepairBook Owner build ${{ github.run_number }}
+          files: owner/bin/*.apk

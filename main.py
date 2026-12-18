@@ -895,7 +895,7 @@ def parse_code(s):
 # ───────────── لایسنس و تمدید (قفل نسخه‌ی APK) ─────────────
 LIC_TRIAL_DAYS = 3            # روزهای آزمایشی بعد از اولین اجرا
 LIC_CONTACT = ""              # مثال: "تلگرام: @your_id · تماس: 0912xxxxxxx"
-LICENSE_ON = IS_ANDROID or os.environ.get("MRB_LICENSE") == "1"
+LICENSE_ON = (IS_ANDROID or os.environ.get("MRB_LICENSE") == "1") and not os.path.exists(os.path.join(TMP, "OWNER_BUILD"))
 LFILE = os.path.join(UDIR, "license.json")
 LIC_FREE = ("/license", "/backup", "/log/export", "/favicon.ico")
 
